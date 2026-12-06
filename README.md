@@ -36,3 +36,15 @@ Output is a 1080×1920 H.264 video plus a contact sheet. `preview` renders a 540
 | `examples/mock-shop/` | A mock project pack to read before writing one. It is not a hosted site |
 
 Login state (`auth.json`) and HAR captures stay in the project pack. Do not commit them.
+
+## Author
+
+橘子 Cloud。联系 [@JuzihelpBot](https://t.me/JuzihelpBot)。
+
+Juzi Cloud. Reach the author at [@JuzihelpBot](https://t.me/JuzihelpBot) on Telegram.
+
+## Contributing
+
+如果你也想把真实网站录成这种竖屏手机演示，欢迎一起来优化和升级这个 skill：镜头、录制流程、项目包写法、新平台支持，都可以提 issue 或 pull request。
+
+If you have the same goal, help improve this skill. Open an issue or a pull request for the camera, the recording flow, project packs, or support for another platform.
