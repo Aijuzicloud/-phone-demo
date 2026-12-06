@@ -1,3 +1,5 @@
+English | [中文](README.zh-CN.md)
+
 # phone-demo
 
 Record a real website and turn it into a vertical phone demo: iPhone-style frame, tap highlights, and camera push-ins.
@@ -8,7 +10,7 @@ It is a [Cursor Agent Skill](https://cursor.com/docs/context/skills). Ask the ag
 git clone git@github.com:Aijuzicloud/-phone-demo.git ~/.cursor/skills/phone-demo
 ```
 
-The folder name has to be `phone-demo`. Then ask the agent, for example: "用 phone-demo 给 https://example.com 做一条竖屏教程".
+The folder name has to be `phone-demo`. Then ask the agent, for example: "Make a vertical phone demo of https://example.com with phone-demo".
 
 ## Requirements
 
@@ -39,12 +41,8 @@ Login state (`auth.json`) and HAR captures stay in the project pack. Do not comm
 
 ## Author
 
-橘子 Cloud。联系 [@JuzihelpBot](https://t.me/JuzihelpBot)。
-
 Juzi Cloud. Reach the author at [@JuzihelpBot](https://t.me/JuzihelpBot) on Telegram.
 
 ## Contributing
-
-如果你也想把真实网站录成这种竖屏手机演示，欢迎一起来优化和升级这个 skill：镜头、录制流程、项目包写法、新平台支持，都可以提 issue 或 pull request。
 
 If you have the same goal, help improve this skill. Open an issue or a pull request for the camera, the recording flow, project packs, or support for another platform.
