@@ -1,0 +1,10 @@
+{
+  "name": "__NAME__",
+  "origin": "__URL__",
+  "start": "/",
+  "ready": { "selector": "body" },
+  "brand": { "name": "__NAME__", "highlight": "", "accent": "#ff9a3d", "logo": "" },
+  "data": { "mode": "live" },
+  "hide": [],
+  "css": ""
+}

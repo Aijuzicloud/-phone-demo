@@ -1,0 +1,10 @@
+{
+  "name": "mock-shop",
+  "origin": "https://shop.example.com",
+  "start": "/",
+  "ready": { "text": "Choose a plan" },
+  "brand": { "name": "Demo Shop", "highlight": "Shop", "accent": "#ff9a3d", "logo": "" },
+  "data": { "mode": "mock" },
+  "hide": [],
+  "css": ""
+}

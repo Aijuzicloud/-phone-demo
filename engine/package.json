@@ -1,0 +1,14 @@
+{
+  "name": "phone-demo",
+  "private": true,
+  "type": "commonjs",
+  "dependencies": {
+    "@remotion/bundler": "4.0.548",
+    "@remotion/cli": "4.0.548",
+    "@remotion/renderer": "4.0.548",
+    "playwright": "1.49.1",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "remotion": "4.0.548"
+  }
+}
