@@ -1,12 +1,23 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
-export const CSS_W = 390
-export const CSS_H = 844
-export const DPR = 2
+/** Viewport each device is recorded at. Phones are touch; laptop and browser are desktop pages. */
+export const DEVICES = {
+  phone: { width: 390, height: 844, dpr: 2, mobile: true },
+  laptop: { width: 1440, height: 900, dpr: 1.5, mobile: false },
+  browser: { width: 1440, height: 900, dpr: 1.5, mobile: false },
+}
 
-/** Reads <dir>/project.json (+ optional setup.mjs) and normalises it. */
-export async function loadProject(dirArg) {
+const IPHONE_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1'
+
+export function viewportOf(device = 'phone') {
+  const view = DEVICES[device]
+  if (!view) throw new Error(`unknown device "${device}" (use ${Object.keys(DEVICES).join(', ')})`)
+  return view
+}
+
+/** Reads <dir>/project.json (+ optional setup.mjs) and normalises it for one device. */
+export async function loadProject(dirArg, device = 'phone') {
   if (!dirArg) throw new Error('missing project dir')
   const dir = resolve(dirArg)
   const file = `${dir}/project.json`
@@ -14,14 +25,15 @@ export async function loadProject(dirArg) {
   const cfg = JSON.parse(readFileSync(file, 'utf8'))
   for (const key of ['name', 'origin']) if (!cfg[key]) throw new Error(`project.json: "${key}" is required`)
   const data = cfg.data ?? { mode: 'live' }
+  const view = viewportOf(device)
   const contextOptions = {
-    viewport: { width: CSS_W, height: CSS_H },
-    deviceScaleFactor: DPR,
-    isMobile: true,
-    hasTouch: true,
+    viewport: { width: view.width, height: view.height },
+    deviceScaleFactor: view.dpr,
+    isMobile: view.mobile,
+    hasTouch: view.mobile,
     locale: cfg.locale ?? 'zh-CN',
     colorScheme: 'light',
-    userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1',
+    ...(view.mobile ? { userAgent: IPHONE_UA } : {}),
   }
   if (data.storageState) contextOptions.storageState = resolve(dir, data.storageState)
   const setupFile = `${dir}/setup.mjs`
@@ -32,6 +44,8 @@ export async function loadProject(dirArg) {
     dir,
     data,
     setup,
+    device,
+    view,
     start: cfg.start ?? '/',
     ready: cfg.ready ?? null,
     out: cfg.out ?? `${dir}/videos`,
@@ -44,7 +58,8 @@ export async function injectPage(context, project) {
   if (project.data.mode === 'har') {
     await context.routeFromHAR(resolve(project.dir, project.data.har), { url: project.data.match ?? '**/api/**', notFound: 'fallback' })
   }
-  await context.addInitScript(TOUCH_SCRIPT, { css: project.css ?? '', hide: project.hide ?? [] })
+  const css = project.view.mobile ? project.css ?? '' : project.desktopCss ?? ''
+  await context.addInitScript(TOUCH_SCRIPT, { css, hide: project.hide ?? [] })
 }
 
 const TOUCH_SCRIPT = ({ css: projectCss, hide }) => {

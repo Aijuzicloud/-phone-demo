@@ -1,15 +1,19 @@
-// Records one flow of a project pack as a real 60fps screen capture of a headed mobile Chromium inside Xvfb.
+// Records one flow of a project pack as a real 60fps screen capture of a headed Chromium inside Xvfb.
+// The flow's `export const device` picks the viewport: phone (default), laptop or browser.
 // Usage: node record.mjs <projectDir> <flow>
 import { spawn } from 'node:child_process'
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { chromium } from 'playwright'
-import { loadProject, injectPage, CSS_W, CSS_H, DPR } from './lib.mjs'
+import { loadProject, injectPage } from './lib.mjs'
 
 const HERE = new URL('.', import.meta.url).pathname
 const [projectDir, flow] = process.argv.slice(2)
-const project = await loadProject(projectDir)
-const flowFile = `${project.dir}/flows/${flow}.mjs`
+const flowFile = `${resolve(projectDir ?? '.')}/flows/${flow}.mjs`
 if (!flow || !existsSync(flowFile)) throw new Error(`usage: node record.mjs <projectDir> <flow>  (missing ${flowFile})`)
+const flowModule = await import(flowFile)
+const project = await loadProject(projectDir, flowModule.device ?? 'phone')
+const { width: CSS_W, height: CSS_H, dpr: DPR, mobile } = project.view
 const KEY = `${project.name}-${flow}`
 const RAW = `${HERE}raw`
 const CHECK = `${project.dir}/check`
@@ -17,7 +21,8 @@ mkdirSync(RAW, { recursive: true })
 mkdirSync(CHECK, { recursive: true })
 
 const DISPLAY = process.env.DISPLAY_NUM ?? ':77'
-const SCREEN = [(CSS_W + 200) * DPR, (CSS_H + 100) * DPR]
+const WINDOW = [CSS_W + 200, CSS_H + 160]
+const SCREEN = [WINDOW[0] * DPR, WINDOW[1] * DPR]
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
 const xvfb = spawn('Xvfb', [DISPLAY, '-screen', '0', `${SCREEN[0]}x${SCREEN[1]}x24`, '-nolisten', 'tcp'], { stdio: 'ignore' })
@@ -34,6 +39,7 @@ const context = await chromium.launchPersistentContext(profile, {
     '--kiosk',
     `--force-device-scale-factor=${DPR}`,
     '--window-position=0,0',
+    `--window-size=${WINDOW[0]},${WINDOW[1]}`,
     '--hide-scrollbars',
     '--disable-infobars',
     '--no-first-run',
@@ -56,8 +62,8 @@ try {
   async function reveal(locator) {
     const box = await locator.boundingBox()
     if (!box) return
-    const top = 70
-    const bottom = CSS_H - 130
+    const top = mobile ? 70 : 40
+    const bottom = CSS_H - (mobile ? 130 : 60)
     let delta = 0
     if (box.y + box.height > bottom) delta = box.y + box.height - bottom + 40
     else if (box.y < top) delta = box.y - top - 40
@@ -82,7 +88,8 @@ try {
     await page.evaluate(([x, y]) => window.__touchDown(x, y), [x, y])
     stamp('tap', zoom ? { x, y, zoom: zoom === true ? 1.3 : zoom } : { x, y })
     await sleep(hold)
-    await page.touchscreen.tap(x, y)
+    if (mobile) await page.touchscreen.tap(x, y)
+    else await page.mouse.click(x, y)
     await page.evaluate(() => window.__touchUp())
     await sleep(after)
   }
@@ -126,8 +133,7 @@ try {
     `${RAW}/${KEY}.mkv`,
   ], { stdio: ['pipe', 'inherit', 'inherit'] })
 
-  const run = (await import(flowFile)).default
-  await run({ ...core, ...extra })
+  await flowModule.default({ ...core, ...extra })
   if (!events.some((e) => e.type === 'start')) throw new Error('flow never called start()')
   if (!events.some((e) => e.type === 'end')) stamp('end')
 } catch (err) {
@@ -148,4 +154,5 @@ try {
 }
 
 writeFileSync(`${RAW}/${KEY}.json`, JSON.stringify(events, null, 2))
+writeFileSync(`${RAW}/${KEY}.device`, project.device)
 console.log('events', events.map((e) => `${e.type}@${e.t}`).join(' '))

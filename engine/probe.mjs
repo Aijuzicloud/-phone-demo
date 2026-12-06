@@ -1,16 +1,20 @@
 // Opens a page exactly as the recorder sees it and lists what a flow can tap, with ready-to-paste locators.
-// Usage: node probe.mjs <projectDir> <path> [--click "<visible text>"]...
-// Writes <projectDir>/check/probe-<slug>.png and .txt; also reports text overflowing the 390px screen.
+// Usage: node probe.mjs <projectDir> <path> [--device phone|laptop|browser] [--click "<visible text>"]...
+// Writes <projectDir>/check/probe-<slug>.png and .txt; also reports text overflowing the screen.
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { chromium } from 'playwright'
 import { loadProject, injectPage } from './lib.mjs'
 
 const args = process.argv.slice(2)
-const project = await loadProject(args[0])
-const path = args[1] ?? project.start
 const clicks = []
-for (let i = 2; i < args.length; i += 1) if (args[i] === '--click') clicks.push(args[++i])
-const slug = [path, ...clicks].join('_').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'home'
+let device = 'phone'
+for (let i = 2; i < args.length; i += 1) {
+  if (args[i] === '--click') clicks.push(args[++i])
+  else if (args[i] === '--device') device = args[++i]
+}
+const project = await loadProject(args[0], device)
+const path = args[1] ?? project.start
+const slug = [device === 'phone' ? '' : device, path, ...clicks].filter(Boolean).join('_').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'home'
 const CHECK = `${project.dir}/check`
 mkdirSync(CHECK, { recursive: true })
 
@@ -78,10 +82,10 @@ const locator = (it) => {
   return `page.locator('${it.tag}${it.cls ? '.' + it.cls : ''}').first()`
 }
 const lines = [
-  `url: ${report.url}   page height: ${report.height}px (screen 844px)`,
+  `url: ${report.url}   page height: ${report.height}px (screen ${project.view.height}px, ${device})`,
   `headings: ${report.headings.join(' | ') || '-'}`,
   '',
-  'tappable (x,y = centre in screen px; y > 714 needs scrolling, tap() does it):',
+  `tappable (x,y = centre in screen px; y > ${project.view.height - 130} needs scrolling, tap() does it):`,
   ...report.items.map((it) => `  [${String(it.x).padStart(3)},${String(it.y).padStart(4)}] ${locator(it)}`),
   '',
   report.overflow.length ? `OVERFLOW (text wider than its box or the screen):\n  ${report.overflow.slice(0, 20).join('\n  ')}` : 'overflow: none',

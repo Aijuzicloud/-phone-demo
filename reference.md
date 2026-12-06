@@ -14,7 +14,8 @@
 | `brand.logo` | | 项目包里的方形图片文件名，片尾显示为圆形；留空不显示 |
 | `data` | | 见下文，默认 `{"mode":"live"}` |
 | `hide` | | 录制时隐藏的选择器，如悬浮客服按钮 `[".help"]` |
-| `css` | | 录制时注入的 CSS（安全区修正等），不改项目代码 |
+| `css` | | 手机录制时注入的 CSS（安全区修正等），不改项目代码 |
+| `desktopCss` | | 桌面录制（`device` 为 `laptop`/`browser`）时注入的 CSS |
 | `locale` | | 默认 `zh-CN` |
 | `out` | | 成片输出目录，默认 `<项目包>/videos` |
 
@@ -97,9 +98,91 @@ WebSocket 用 `context.routeWebSocket(/\/ws$/, (ws) => ...)` 模拟推送。完�
 | `push(event, payload?)` | 由 `setup.mjs` 返回。向页面推送 WebSocket 事件，让页面刷新 mock 状态 |
 | `page` / `context` / `project` | Playwright 原生对象 / 项目配置 |
 
+流程文件可以导出 `device`：`'phone'`（默认，390×844）、`'laptop'` 或 `'browser'`（都是 1440×900 桌面视口，鼠标点击）。桌面流程只能用在宣传片里，`make` 会拒绝。
+
 `focus` 字段：`x, y` 为屏幕坐标（宽 390、高 844，中心 `195, 422`）；`s` 为放大倍数（1.25–1.4）；`hold` 为停留毫秒数，或 `'end'` 表示停到片尾；`delay` 为推近延迟，默认 200ms。
 
 节奏参考：换页后 `after: 900`；同页内连续点击 `after: 500–650`；结果画面 `sleep(1500–2200)`；结尾 `sleep(2000)`。录制部分控制在 25–50 秒，成片会再加约 2 秒片尾 Logo。
+
+## 宣传片分镜 films/*.json
+
+示例（虚构产品，数字仅示意字段写法；真实片子里每个数字都要有出处）：
+
+```json
+{
+  "title": "示例云 宣传片",
+  "rhythm": "steady",
+  "aspects": ["16:9", "9:16"],
+  "look": { "backdrop": "midnight", "motif": "particles", "finish": "graphite" },
+  "music": { "file": "music.mp3", "volume": 0.8 },
+  "scenes": [
+    { "title": "海外业务，网络总掉链子？", "motif": "lines" },
+    { "brand": true, "subtitle": "为跨境业务而生的云服务器" },
+    { "globe": [{ "name": "上海", "lat": 31.2, "lon": 121.5 }, { "name": "东京", "lat": 35.7, "lon": 139.7 }, { "name": "洛杉矶", "lat": 34.1, "lon": -118.2 }], "title": "多地机房 一键部署" },
+    { "features": [{ "icon": "shield-check", "title": "DDoS 防护" }, { "icon": "zap", "title": "秒级开通" }, { "icon": "headphones", "title": "7×24 支持" }], "title": "省心，从第一天开始" },
+    { "clip": "desk", "device": "laptop", "enter": "left", "title": "控制台 一目了然", "from": 1 },
+    { "clip": "home", "from": 2, "callout": { "box": [0.05, 0.6, 0.9, 0.12], "label": "实时流量" }, "title": "用量随时可查" },
+    { "stats": [{ "value": "$4.49", "label": "每月起" }], "title": "按月付费" },
+    { "steps": [{ "title": "选地区" }, { "title": "选套餐" }, { "title": "付款开通" }], "title": "三步上线" }
+  ],
+  "outro": { "subtitle": "example.com" }
+}
+```
+
+整片字段：
+
+| 字段 | 说明 |
+|---|---|
+| `title` | 输出文件名，生成 `<title>-横屏.mp4`、`<title>-竖屏.mp4` |
+| `rhythm` | `calm`、`steady`（默认）、`punchy`、`build`，见 SKILL.md 节奏表 |
+| `aspects` | `["16:9", "9:16"]` 的子集，默认两个都出 |
+| `look.backdrop` | `midnight`（深色，默认）、`studio`（浅色棚拍）、`aurora`（深色 + 强光晕），或任意 CSS background（同时设 `look.dark`） |
+| `look.motif` | 整片背景图案：`particles` 粒子、`grid` 透视网格、`lines` 流动线条、`none`（默认） |
+| `look.finish` | 设备外壳：`graphite`（默认）、`silver`、`gold`、`midnight` |
+| `look.accent` | 主色（标题短横、数字、图标底色、高亮、光晕），默认 `brand.accent` |
+| `look.font` | 标题字体（CSS font-family），默认 Noto Sans CJK SC |
+| `music.file` | 项目包里的音乐文件；自动检测 BPM 和第一个重拍，片子从重拍开始 |
+| `music.volume` | 0–1，默认 0.9；最后 1.5 秒自动淡出 |
+| `outro` | `name`/`highlight` 默认取 `brand`，`subtitle` 一般写网址，`beats` 默认 8 |
+
+场景类型由字段决定，每个场景只写一种（文件路径都相对项目包）：
+
+| 场景 | 写法 | 画面 |
+|---|---|---|
+| 文字 | 只有 `title`/`subtitle`（可加 `badge`） | 大字居中，逐字升起 |
+| 品牌 | `"brand": true` | Logo 像硬币一样转入 + 产品名（默认 `brand.name`）+ 副标题写定位 |
+| 数据 | `"stats": [{ "value": "30+", "label": "全球节点" }]` | 数字从 0 滚动到目标值，前后缀（`$`、`+`、`%`）保留 |
+| 地球 | `"globe": [{ "name": "上海", "lat": 31.2, "lon": 121.5 }, ...]` | 3D 点阵地球，第一个地点是中心，依次飞线到其余地点并标出名字；2–10 个地点。离中心太远的地点会转到背面看不到 |
+| 卖点 | `"features": [{ "icon": "shield-check", "title": "...", "text": "可选" }]` | 1–4 张图标卡片依次弹出。`icon` 是 [Lucide](https://lucide.dev/icons) 图标名（小写连字符），写错会报错 |
+| 步骤 | `"steps": [{ "title": "...", "text": "可选" }]` | 2–4 个编号圆点，连线依次画过去 |
+| 对比 | `"compare": { "unit": "ms", "items": [{ "label": "我们", "value": 45, "highlight": true }, ...] }` | 2–5 根横条按数值长出来，`highlight` 的那条用主色 |
+| 折线 | `"chart": { "values": [12, 30, 66], "labels": ["1月", "2月", "3月"], "unit": "万" }` | 折线从左画到右，末端标出最后一个值 |
+| 评价 | `"quotes": [{ "text": "...", "name": "...", "role": "可选" }]` | 1–3 张评价卡片 |
+| Logo 墙 | `"logos": ["logos/a.png", ...]` | 1–8 个 Logo 放在白色圆角块里依次弹出 |
+| 截图特写 | `"callout": { "box": [x, y, w, h], "label": "可选" }` + `clip`（录屏），或 `callout.image`（项目包里的图片） | 平面截图先完整出现，再裁切推近到 `box`，画出高亮框和标签。`box` 是截图宽高的比例 0–1 |
+| 素材 | `"media": "photos/team.jpg"`（或 `.mp4`） | 用户的照片/视频铺满画面缓慢推拉；有标题时一侧压暗。视频用 `from` 选起点，静音播放 |
+| 设备 | `"clip": "<流程名>"` | 录屏放进 3D 设备；横屏标题在左、设备在右，竖屏标题在上 |
+
+除文字、设备、地球、截图特写、素材外，其余画面的标题和副标题显示在内容上方。
+
+场景字段：
+
+| 字段 | 说明 |
+|---|---|
+| `clip` | 流程名（`flows/<clip>.mjs`） |
+| `device` | 桌面片段放进 `laptop` 还是 `browser`；默认按流程的 `device` |
+| `enter` | （仅设备）入场：`rise`、`drop`、`left`、`right`、`turn`、`spin`、`flip`、`zoom`、`none`；默认按节奏轮换 |
+| `move` | （仅设备）中段点缀一次：`spin`、`flip`、`peek`、`nod`、`none`（默认） |
+| `exit` | （仅设备）离场：`fall`、`lift`、`left`、`right`、`spin`、`zoom`、`none`；`punchy` 默认隔一个场景 `zoom`，其余默认 `none`。有离场时标题提前淡出 |
+| `focus` | 设备落定后推近到屏幕上的位置 `[x, y]`（屏幕比例，左上角 `[0, 0]`）；不写不推近。竖屏且有标题时忽略（推近会压住标题） |
+| `zoom` | 推近程度，越小越近，默认 `0.62` |
+| `beats` | 场景长度（拍）；默认由节奏决定（文字 2–4 拍、品牌/数据 4–8 拍、其余 4–8 拍） |
+| `badge` | 标题上方的小标签，如 `NEW`、`限时` |
+| `motif` | 覆盖整片的 `look.motif` |
+| `seconds` | 直接指定秒数（会打破卡拍，尽量不用） |
+| `title` / `subtitle` | 标题逐词升起，副标题晚一拍出现 |
+| `from` | 从录屏或素材视频的第几秒开始播放，默认 0 |
+| `transition` | 进入方式：`cut`（硬切）或 `dip`（经背景淡入淡出）；默认由节奏决定，第一个场景总是 `dip` |
 
 ## 常见错误
 
@@ -115,9 +198,18 @@ WebSocket 用 `context.routeWebSocket(/\/ws$/, (ws) => ...)` 模拟推送。完�
 | 成片停在加载骨架 | 在 `mark` / `tap` 前 `waitFor` 真实内容（如列表的第一项） |
 | 状态变了但页面没更新（余额、列表） | mock 模式下改了 `state` 后要 `push` 对应事件 |
 | `missing dependency: Xvfb` | `apt install -y xvfb ffmpeg rsync` |
+| 宣传片 `delayRender() ... was not cleared` | 机器太忙；`PROMO_CONCURRENCY=1` 重跑 |
+| `unknown enter/exit/move/rhythm` | 拼写不在可选列表里，按报错给出的列表改 |
+| 宣传片 `clip "x" was recorded as phone` | 手机片段不能放进笔记本/浏览器，反之亦然；为桌面单独写一个 `device = 'laptop'` 的流程 |
+| `WARNING music: only Ns after the first downbeat` | 音乐比成片短，结尾会没声音；减少场景拍数或换更长的音乐 |
+| `no icon "x"` | 去 lucide.dev/icons 找正确的图标名 |
+| `use one of ... per scene` | 一个场景只能写一种画面字段，拆成两个场景 |
+| `file "x" was not found` / `storyboard uses x but there is no` | 素材路径相对项目包，检查文件名 |
+| 3D 屏幕里是加载中/空白 | 调大场景的 `from`，或在流程里 `waitFor` 真实内容后再 `sleep` |
 
 ## 文件位置
 
 - 引擎：`~/.cursor/skills/phone-demo/engine/`（运行时同步到 `~/.cache/phone-demo/`，依赖装在那里）
 - 项目包：`~/promo-projects/<项目>/`（`project.json`、`flows/`、可选 `setup.mjs`、Logo、`check/`）
-- 成片：`project.json` 的 `out`，文件名为流程的 `title`；预览版带 `-预览` 后缀
+- 宣传片分镜：`~/promo-projects/<项目>/films/<片名>.json`，音乐文件也放在项目包里
+- 成片：`project.json` 的 `out`，教程文件名为流程的 `title`，宣传片为分镜的 `title` 加 `-横屏`/`-竖屏`；预览版带 `-预览` 后缀
