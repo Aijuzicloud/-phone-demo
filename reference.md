@@ -104,7 +104,30 @@ WebSocket 用 `context.routeWebSocket(/\/ws$/, (ws) => ...)` 模拟推送。完�
 
 节奏参考：换页后 `after: 900`；同页内连续点击 `after: 500–650`；结果画面 `sleep(1500–2200)`；结尾 `sleep(2000)`。录制部分控制在 25–50 秒，成片会再加约 2 秒片尾 Logo。
 
-## 宣传片分镜 films/*.json
+## 导演模式 studio/
+
+```
+~/promo-projects/<项目>/studio/<片名>/
+  Film.tsx       整支片子（导出 Film、TOTAL、title，可选 FPS、aspects）
+  score.json     配乐提示表，渲染前合成 public/score.wav；用用户音乐时删掉
+  facts.txt      facts 抓到的网站文字，文案的唯一事实来源
+  public/        logo.png、site-hero.png、site-<n>.png、dots.png 和其他素材
+```
+
+| 命令 | 作用 |
+|---|---|
+| `promo.sh studio <项目> <片名> new` | 建目录，放入起步骨架和品牌 Logo |
+| `promo.sh studio <项目> <片名> facts [--section "标题"]... [--path /x]... [--hide ".a,.b"]` | 存网站文字到 facts.txt，截首屏和各 section（1440×900 @2x） |
+| `promo.sh studio <项目> <片名> map` | 生成点阵世界地图 `public/dots.png`（7200×3600，经纬度等距投影） |
+| `promo.sh studio <项目> <片名> still 30,240,600` | 半尺寸静帧，拼成 `check/<片名>-stills-H.png` / `-V.png` |
+| `promo.sh studio <项目> <片名> preview` | 半尺寸视频，文件名带 `-预览` |
+| `promo.sh studio <项目> <片名> final` | 1920×1080、1080×1920，CRF 14 |
+
+渲染时 Film.tsx 和 public/ 会被复制到 `~/.cache/phone-demo/studio/<项目>-<片名>/`，同目录放入 `kit.tsx`，所以 Film.tsx 里写 `import { ... } from './kit'`。同目录的其他 `.tsx` 文件也会一起复制，片子长了可以拆文件。
+
+score.json 整体字段：`bpm`（默认 120）、`fps`（默认 30）、`frames` 或 `duration`（秒）、`cues`。提示里所有时间参数都能写成帧（`f`、`toF`、`kickFromF`、`hatFromF`、`liftF`）或秒（`at`、`to`、`kickFrom`、`hatFrom`、`lift`）。和弦写法：`C`、`Am`、`F#`、`Bb`、`Em`。
+
+## 宣传片分镜 films/*.json（快速草稿）
 
 示例（虚构产品，数字仅示意字段写法；真实片子里每个数字都要有出处）：
 
@@ -206,10 +229,15 @@ WebSocket 用 `context.routeWebSocket(/\/ws$/, (ws) => ...)` 模拟推送。完�
 | `use one of ... per scene` | 一个场景只能写一种画面字段，拆成两个场景 |
 | `file "x" was not found` / `storyboard uses x but there is no` | 素材路径相对项目包，检查文件名 |
 | 3D 屏幕里是加载中/空白 | 调大场景的 `from`，或在流程里 `waitFor` 真实内容后再 `sleep` |
+| studio `facts` 截图超时 | 页面上有很重的 WebGL 动画；已用软件渲染，仍超时就用 `--hide` 隐藏那块，或换 `--section` |
+| studio `unknown sound "x"` | 按报错列出的名字改 score.json |
+| studio `Cannot find module './kit'` | Film.tsx 要放在 `studio/<片名>/` 根目录，`import ... from './kit'` |
+| studio 竖屏里字出画 | 尺寸都乘 `u`，竖屏单独构图（`P` 为真时换布局），用 `still` 检查 |
 
 ## 文件位置
 
 - 引擎：`~/.cursor/skills/phone-demo/engine/`（运行时同步到 `~/.cache/phone-demo/`，依赖装在那里）
 - 项目包：`~/promo-projects/<项目>/`（`project.json`、`flows/`、可选 `setup.mjs`、Logo、`check/`）
-- 宣传片分镜：`~/promo-projects/<项目>/films/<片名>.json`，音乐文件也放在项目包里
-- 成片：`project.json` 的 `out`，教程文件名为流程的 `title`，宣传片为分镜的 `title` 加 `-横屏`/`-竖屏`；预览版带 `-预览` 后缀
+- 导演模式：`~/promo-projects/<项目>/studio/<片名>/`
+- 快速草稿分镜：`~/promo-projects/<项目>/films/<片名>.json`，音乐文件也放在项目包里
+- 成片：`project.json` 的 `out`，教程文件名为流程的 `title`，宣传片为 Film.tsx（或分镜）的 `title` 加 `-横屏`/`-竖屏`；预览版带 `-预览` 后缀

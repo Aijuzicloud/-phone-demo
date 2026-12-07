@@ -2,10 +2,10 @@
 name: phone-demo
 description: >-
   Turn any website or web app into a phone tutorial video (iPhone frame, touch points,
-  push-ins, brand outro), a product promo film, or a new-feature launch video in
-  landscape and portrait. Films mix kinetic type, 3D globe with routes, icon selling
-  points, comparison bars, charts, steps, quotes, logo walls, flat screenshot close-ups,
-  the user's own photos/footage and 3D phone/laptop/browser models, cut on the music beat.
+  push-ins, brand outro), or direct a product promo film / new-feature launch video in
+  landscape and portrait: research the real site, find one idea and one visual motif,
+  write a beat sheet, then hand-write the film in Remotion with a small kit (type reveals,
+  animated paths, dotted world map, browser frame) and a score synthesized to picture events.
   Use when the user asks for a promo video, product film, launch video, feature intro,
   product demo, tutorial video, 教程视频, 宣传视频, 宣传片, 产品片, 新功能介绍, 功能介绍视频, or 演示视频.
 ---
@@ -14,13 +14,13 @@ description: >-
 
 三种视频，适用于任何网站：
 
-| | 使用教程（`promo.sh make`） | 宣传片（`promo.sh film`） | 新功能介绍（`promo.sh film`） |
+| | 使用教程（`promo.sh make`） | 宣传片（`promo.sh studio`） | 新功能介绍（`promo.sh studio`） |
 |---|---|---|---|
 | 目的 | 教会用户一步步操作 | 让人记住这个产品、想去用 | 让老用户知道多了什么、马上去试 |
-| 画面 | 竖屏 iPhone 外框录屏，触摸点，点击推近 | 横屏 + 竖屏；文字、地球、图标卖点、对比、数据、评价、素材，设备只是其中一种 | 同宣传片，以截图特写 + 标注、步骤为主 |
-| 声音 | 无 | 背景音乐，剪辑点卡在节拍上 | 同左 |
+| 画面 | 竖屏 iPhone 外框录屏，触摸点，点击推近 | 横屏 + 竖屏；为这支片子单独写的画面，一个主意象贯穿全片，真实界面只作证据 | 同宣传片，以真实界面特写为主 |
+| 声音 | 无 | 按画面事件合成的配乐和音效，或用户的音乐；切点卡拍 | 同左 |
 
-用户说「教程」「怎么操作」→ 教程；说「宣传片」「产品片」「品牌」→ 宣传片；说「新功能」「上新」「更新介绍」「发布」→ 新功能介绍。后两种走文末的[宣传片和新功能介绍](#宣传片和新功能介绍)。
+用户说「教程」「怎么操作」→ 教程；说「宣传片」「产品片」「品牌」→ 宣传片；说「新功能」「上新」「更新介绍」「发布」→ 新功能介绍。后两种走文末的[导演模式](#宣传片和新功能介绍导演模式)。
 
 引擎在 `engine/`，**不要修改引擎来适配某个项目**。每个项目一个「项目包」：`~/promo-projects/<名字>/`。
 所有命令通过 `engine/promo.sh` 运行（下文写作 `promo.sh`，实际路径 `~/.cursor/skills/phone-demo/engine/promo.sh`）。
@@ -137,106 +137,113 @@ ffmpeg -loglevel error -y -ss 45.9 -i ~/.cache/phone-demo/public/<项目>-<流�
 
 录制失败会打印 `FAILED at url`、页面上的文字，并保存 `check/error-<流程>.png`。**先看截图**，再对照 [reference.md](reference.md#常见错误) 修改流程。同一个错误改两次仍失败，就重新 probe 那个页面。
 
-## 宣传片和新功能介绍
+## 宣传片和新功能介绍（导演模式）
 
-**先想清楚这是一支什么片子，再想画面。** 宣传片卖的是用了之后的结果和感受，不是界面；新功能介绍讲的是「以前麻烦，现在一步搞定」。产品页面只是画面素材的一种，**每句文案配最能表达它的画面**，不要每个场景都塞一台设备。
+**先当导演，再写代码。这个 skill 不提供宣传片模板。** 每支片子都在 `studio/<片名>/Film.tsx` 里从零写一个 Remotion 组件，`kit.tsx` 只是可选的零件。不要从「引擎有哪些场景类型」出发想片子，也不要每个场景都放一台设备：那是教程，不是宣传片。
 
 复制并逐项勾选：
 
 ```
-- [ ] 1. 读网站，写简报：产品一句话定位、目标用户、3 个核心卖点、可公开的真实数据、品牌色；问用户要音乐和素材
-- [ ] 2. 写文案：先只写每个场景的一句话，按下面的叙事模板
-- [ ] 3. 给每句文案挑画面（见「文案配画面」），再选节奏和视觉方向
-- [ ] 4. 把分镜（场景、画面、标题、副标题、所有数据）列成表给用户确认
-- [ ] 5. 写 films/<片名>.json；用到录屏的，每个片段写一个短流程 flows/<片段>.mjs
-- [ ] 6. promo.sh film <项目> <片名> preview，看两张缩略图
-- [ ] 7. 有问题改分镜/流程；没问题 promo.sh film <项目> <片名> final，把成片和缩略图发给用户
+- [ ] 1. promo.sh studio <项目> <片名> new
+- [ ] 2. promo.sh studio <项目> <片名> facts --section "<标题文字>" ...，读 facts.txt 写简报
+- [ ] 3. 写一句话主意，找主意象
+- [ ] 4. 写节拍表（时间、画面、文字、声音），连同所有文案和数字给用户确认
+- [ ] 5. 锁定风格：一种字体、一个强调色、三种动作
+- [ ] 6. 写 Film.tsx 和 score.json
+- [ ] 7. promo.sh studio <项目> <片名> still <帧,帧,...>，横竖两张关键帧图都看
+- [ ] 8. promo.sh studio <项目> <片名> final，把成片和缩略图发给用户
 ```
 
-**1. 简报，不准编造任何事实。** 卖点、支付方式、地区、数字、客户名、评价，只能来自网站页面上真实能看到的内容（probe 截图、录屏）或用户的回答。拿不准就问，宁可不写。`compare`、`chart`、`quotes`、`logos` 尤其如此：没有真实数据和授权素材就不用这几种画面。音乐、照片、视频素材、客户 Logo 必须由用户提供并有使用权；引擎不附带任何素材，没有音乐也能做。
+### 1–2. 简报：只写查得到的事实
 
-**2. 叙事模板。** 整片 6–9 个场景，20–40 秒。
+`facts` 把网站每页的可见文字存进 `studio/<片名>/facts.txt`，把首屏和每个 `--section` 截图存进 `public/site-*.png`（1440×900 两倍清晰度）。可以多次 `--path /pricing` 抓更多页面，`--hide ".help"` 隐藏悬浮按钮。
 
-宣传片：
-1. 钩子：说用户的痛点或愿望（「海外服务器，回国总是卡？」）
-2. 品牌亮相：Logo + 产品名 + 一句话定位
-3. 核心价值 ×2–4：每个一句结果，各配一种不同的画面
-4. 信任：真实数字、评价、客户 Logo（有才用）
-5. 产品一瞥：一个设备场景，让人看到真实产品
-6. 行动：价格或「三步开通」，然后片尾网址
+简报写五行：产品一句话定位、目标观众、3 个核心卖点、可公开的真实数字、品牌色。**卖点、地区、支付方式、价格、数字、客户名、评价，只能来自 facts.txt、截图或用户的回答。** 拿不准就问，宁可不写。音乐、照片、客户 Logo 必须由用户提供并有使用权。
 
-新功能介绍：
-1. 标签开场：`"badge": "NEW"` + 功能名
-2. 以前的麻烦（一句）
-3. 功能本身：截图特写 + 标注，或设备录屏
-4. 怎么用：`steps` 三步
-5. 带来的变化：对比或数字（有真实数据才用）
-6. 片尾：去哪里试
+### 3. 一句话主意和主意象
 
-文案规则：
-- 标题写结果，不写操作：「随时随地管理服务器」✓，「点击右上角充值按钮」✗
-- 标题 4–12 个字；副标题一行，给证据（数字、支持的方式、地区）
-- 不写空话（「重新定义」「赋能」「极致体验」），不加 emoji 和感叹号
+补完这句话：「看完后，一个陌生人会知道 ___。」句子里有「和」，就是两支片子，挑一个。新功能介绍一样：「现在可以 ___，不用再 ___。」
 
-**3. 文案配画面。** 场景里写哪个字段就是哪种画面（字段见 [reference.md](reference.md#宣传片分镜-filmsjson)）：
+再找**主意象**：一个贯穿全片、随剧情变化的视觉元素。全片的画面都从它长出来，而不是一场换一种画面。
+- **产品看得见**（App、编辑器、仪表盘）：真实界面就是主体。画面是界面的特写和局部推近，字讲结果。
+- **产品看不见**（网络线路、安全、支付、AI、API、基础设施）：把它画出来。几个带标签的节点，加一条路径，加一个沿路径移动的光点（Stripe 的做法）。动起来的路径表示「正在发生」，静态图做不到。
+- 例子：橘子Cloud 卖的是「线路」。整片就是一条线：开头灰色的线绕路、拥堵、丢包，转折点拉直变亮，接着变成地图上三地回国的连线，最后成为品牌名下的下划线。见 [examples/juzi-launch](examples/juzi-launch/Film.tsx)。
 
-| 文案在说什么 | 画面 | 字段 |
-|---|---|---|
-| 痛点、情绪、口号 | 大字动态排版 + 背景图案 | 只写 `title`，可加 `motif` |
-| 品牌 | Logo 转入 + 名字 + 定位 | `brand: true` |
-| 全球、跨境、多地区、物流、节点 | 3D 地球，从中心城市飞线到各地 | `globe` |
-| 几个卖点并列（安全、快、省心） | 图标卖点卡片 | `features` |
-| 比别人快/便宜/稳 | 对比条，你的那条高亮 | `compare` |
-| 增长、趋势 | 折线上涨 | `chart` |
-| 价格、规模、数量 | 数字滚动 | `stats` |
-| 口碑 | 用户评价卡片 | `quotes` |
-| 谁在用 | 客户/合作方 Logo 墙 | `logos` |
-| 怎么开始、怎么用 | 1-2-3 步骤 | `steps` |
-| 某个功能、某处信息 | 平面截图，裁切推近 + 高亮框 + 标注 | `callout` |
-| 产品整体长什么样 | 3D 手机/笔记本/浏览器播放录屏 | `clip` |
-| 场景、氛围、真人 | 用户自己的照片或视频，缓慢推拉 | `media` |
+### 4. 节拍表
 
-原则：相邻场景用不同的画面；设备场景整片最多三分之一；同一种画面最多用两次。
+整片 20–40 秒，6–10 拍。宣传片的骨架是：钩子（痛点或愿望）→ 转折 → 品牌 → 2–3 个核心价值 → 证据（真实界面或真实数字）→ 片尾。新功能介绍的骨架是：NEW + 功能名 → 以前的麻烦 → 现在怎么做 → 带来的变化 → 去哪里试。
 
-**节奏。** `rhythm` 决定场景长短、转场、入场动作和标题速度，按产品选：
+时间用帧写，卡在节拍上：120 BPM、30fps 时一拍 15 帧，一小节 60 帧。表格列：帧范围、画面（主意象此刻在做什么）、标题/副标题、声音。先把这张表和所有文案、数字给用户确认，再写代码。
 
-| `rhythm` | 感觉 | 适合 | 音乐速度 |
-|---|---|---|---|
-| `calm` | 慢入场、淡入淡出 | 高端品牌、企业服务、金融、硬件 | 70–100 BPM |
-| `steady`（默认） | 硬切、侧滑和转身入场 | 工具、SaaS、云服务、效率类 | 95–125 BPM |
-| `punchy` | 短促、旋转/翻转入场、随拍子轻跳 | 消费类 App、电商、游戏、年轻用户 | 118–160 BPM |
-| `build` | 前半段沉稳，过半后加速 | 新品发布、版本更新、里程碑 | 105–135 BPM |
+### 5. 大公司宣传片的规矩
 
-音乐速度和节奏不匹配时，换节奏或换音乐（`promo.sh` 会打印检测到的 BPM）。
+来自 Apple、Linear、Stripe、Vercel、Raycast 的发布片拆解：
 
-**视觉方向。** 给用户 2–3 个选，每个一行：名字 + `backdrop` + `motif` + `finish`，例如：
-- 「午夜发布会」：`midnight` + `particles` + `graphite`
-- 「明亮棚拍」：`studio` + `none` + `silver`
-- 「科技网格」：`aurora` + `grid` + `midnight`
+| 规矩 | 怎么做 |
+|---|---|
+| 5 秒内说清是什么 | 产品名或承诺在前 5 秒出现（Apple 平均第 5.3 秒）；聪明的部分放在后面 |
+| 一个画面只说一件事 | 任意暂停，屏幕上只有一个主张、一行字；标题 4–12 字，副标题给证据 |
+| 字就是旁白 | 大字、一种字体、最多两种字重；关掉声音也能看懂 |
+| 动作少而重复 | 整片只用三种动作（例如：字从遮罩里升起、线条描绘、镜头缓慢推近），反复用。动作种类多了就像模板库 |
+| 切点卡拍 | 硬切为主，切在小节或拍上；Apple 约每分钟 24 个节拍点 |
+| 黑场开场，结果停够 | 开头 1–2 秒几乎全黑；结果画面停留时间比你觉得够的再长一倍 |
+| 真实界面只作证据 | 整片最多 1–2 个真实界面镜头，正对镜头、平面、够大，不斜放、不旋转 |
+| 声音标记事件 | 关键动作各配一个声音：转折有重击，到达有清亮的叮声，切换有气流声 |
+| 片尾故意朴素 | Logo、名字、网址、一个行动按钮，停 3–4 秒 |
+| 竖屏重新构图 | 不是横屏缩小：横向的路径在竖屏改成纵向，标题放上方，主体占满中间 |
 
-`motif` 是整片的背景图案（`particles` 粒子、`grid` 透视网格、`lines` 流动线条、`none`），单个场景可以用 `motif` 覆盖。
+文案规则：标题写结果，不写操作（「随时随地管理服务器」✓，「点击右上角按钮」✗）；不写空话（「重新定义」「赋能」「极致体验」），不加 emoji 和感叹号。
 
-**设备动作**（只对 `clip` 场景）。设备展示页面时始终正对镜头，动作只发生在入场、离场和中段点缀：
-- `enter`：`rise` 升起、`drop` 落下、`left`/`right` 侧滑、`turn` 侧身转正、`spin` 转一圈（露出印着 Logo 的背面）、`flip` 翻转、`zoom` 从远处飞来、`none`
-- `move`（中段一次）：`spin`、`flip`、`peek` 侧身露出厚度再转回、`nod` 轻点头；默认 `none`
-- `exit`：`fall`、`lift`、`left`、`right`、`spin`、`zoom`（冲进屏幕，后面接硬切）、`none`
+**不要做的事**（上一版的教训）：每个场景塞一台设备；为了用上各种画面而堆场景；设备斜着或转圈展示页面；按模板顺序填空；编造数字和支付方式。
 
-`spin`/`flip` 每片最多 2 次；`move` 只给最想强调的 1–2 个场景。
+### 6. 写 Film.tsx 和 score.json
 
-**录片段。** `clip` 和 `callout` 可以用录屏。每个片段只录 5–10 秒，不需要 `zoom`/`mark`。同一段录屏可以在多个场景里用，用 `from` 指定从第几秒开始，选**内容已加载好**的时间点。手机片段只能放进手机；桌面片段（`export const device = 'laptop'` 或 `'browser'`，视口 1440×900）可以放进笔记本或浏览器窗口，场景里用 `device` 选。桌面页面先 `promo.sh probe <项目> / --device laptop`。`callout` 也可以直接用项目包里的一张截图（`callout.image`）。
+`Film.tsx` 必须导出 `Film`（组件）、`TOTAL`（总帧数）、`title`（成片文件名）；可选 `FPS`（默认 30）和 `aspects`（默认 `['16:9', '9:16']`）。同一个组件渲染横竖两版，用 `useStage()` 拿到 `W`、`H`、`P`（是否竖屏）和 `u`（短边 1080 时为 1，所有尺寸乘 `u`）。素材放在 `studio/<片名>/public/`，用 `staticFile('名字')` 引用；`new` 已把品牌 Logo 转成 `logo.png`。
 
-**预览 → 成片。**
+`kit.tsx` 里的零件（`import { ... } from './kit'`），按需用，不够就自己写：
+
+| 零件 | 用途 |
+|---|---|
+| `prog(f, 开始, 时长, 缓动?)`、`out`、`inOut`、`lerp` | 0→1 进度，统一的缓动 |
+| `Reveal` | 一行字从遮罩里升起 |
+| `Rule` | 从中间向两边画出的线 |
+| `catmull`、`arc`、`track` | 平滑曲线、弧线；`track(点).at(t)` 取路径上的点，`.d(t0, t1)` 画出一段路径 |
+| `mapCam`、`mixCam`、`DOTS_W/H` | 点阵世界地图的镜头和推拉；先 `promo.sh studio <项目> <片名> map` 生成 `public/dots.png` |
+| `BrowserFrame` | 正对镜头的平面浏览器窗口，放真实截图 |
+
+需要手机录屏时，照样写 `flows/<片段>.mjs`，用 `promo.sh make` 录好后把 `~/.cache/phone-demo/public/<项目>-<片段>.mp4` 复制进 `public/`，在 Film.tsx 里用 `<OffthreadVideo>` 播放。
+
+`score.json` 是配乐和音效的提示表，渲染前自动合成为 `public/score.wav`（Film.tsx 里放 `<Audio src={staticFile('score.wav')} />`）。用户给了音乐就用用户的音乐，不写 score.json。每条提示写 `f`（帧）或 `at`（秒）加 `sound`：
+
+| `sound` | 用途和参数 |
+|---|---|
+| `drone` | 低频铺底，制造悬念；`dur` |
+| `pulse` | 每拍一个闷鼓，到 `toF` 为止 |
+| `unease` | 不和谐的长音；`dur` |
+| `glitch` | 卡顿杂音（拥堵、报错、丢包），到 `toF` 为止 |
+| `riser` | 推向下一个切点的气流；`dur` |
+| `whoosh` | 短促的移动声；`dur`、`pan` |
+| `hit` | 转折重击加和弦；`chord`，`size: "small"` 用于小强调 |
+| `ping` | 清亮的叮声（到达、完成）；`note`（MIDI 音高）、`gain` |
+| `pluck` | 拨弦，适合逐个亮起的元素；`note`、`pan` |
+| `ticks` | 一串细小的叮声；`count`、`every`（秒） |
+| `groove` | 音乐段落，到 `toF` 为止；`chords`（每小节一个，如 `["C","G","Am","F"]`）、`kickFromF`、`hatFromF`、`liftF`（从此加强鼓点） |
+| `end` | 片尾和弦，自然消散；`chord` |
+
+### 7–8. 检查和出片
 
 ```bash
-promo.sh film <项目> <片名> preview   # 半尺寸、低码率，只看节奏和构图（画面会偏糊，正常）
-promo.sh film <项目> <片名> final     # 1920×1080 和 1080×1920，30fps，清晰
-RERECORD=1 promo.sh film <项目> <片名> preview   # 强制重录所有片段
+promo.sh studio <项目> <片名> still 30,150,240,400,600,900   # 半尺寸静帧，几十秒出图
+promo.sh studio <项目> <片名> preview                          # 半尺寸视频，看节奏
+promo.sh studio <项目> <片名> final                            # 1920×1080 和 1080×1920
 ```
 
-片段已录过且流程没改时会跳过录制。地球和设备是 3D，在没有显卡的服务器上约 1 秒/帧，其余画面快得多；**用后台运行并定期查看**。有显卡的机器加 `PROMO_GL=angle`。
+`still` 生成 `check/<片名>-stills-H.png` 和 `-V.png`，**用 Read 打开看**：字有没有出画或互相压住、竖屏构图是否成立、主意象是否清楚、每帧是否只有一个主张。纯 2D 的 35 秒片子在 8 核机器上每个比例约 3–4 分钟；用了 three.js 的 3D 场景会慢很多，**用后台运行并定期查看**。
 
-检查两张 `*-缩略图.png`：标题没有被挡住、录屏画面是加载好的内容、竖屏里没有东西出画、地球上的城市名没有互相重叠（重叠就删掉一两个城市）。
+**快速草稿**：用户明确只要一个快速草稿时，可以用 `promo.sh film` 和 `films/*.json` 里的现成场景（字段见 [reference.md](reference.md#宣传片分镜-filmsjson快速草稿)）。正式宣传片用导演模式。
 
 ## 示例
+
+[examples/juzi-launch/](examples/juzi-launch/) 是一支导演模式的成片（Film.tsx + score.json）：看不见的产品（网络线路）怎么画出来、一个主意象怎么贯穿全片、横竖屏怎么分别构图、声音怎么对齐画面。写第一支片子前读一遍，学方法，不要照搬它的创意。
 
 [examples/mock-shop/](examples/mock-shop/) 是一个完整的项目包（mock 数据 + 一个购买流程）。写新的 mock 流程前先读它的 `setup.mjs` 和 `flows/buy.mjs`。它演示接口形状，不附带可访问的网站。

@@ -4,9 +4,11 @@
 # promo.sh make  <name> <flow> [preview|final]    record + render one flow
 #   preview: 540x960 30fps for checking pacing/camera. final: 1080x1920 60fps.
 #   SKIP_RECORD=1 re-renders from the last recording (camera/outro tweaks only).
-# promo.sh film  <name> <film> [preview|final]    3D product film from films/<film>.json, one video per aspect
+# promo.sh studio <name> <film> <step>           hand-written film in studio/<film>/Film.tsx, 16:9 + 9:16
+#   new | facts [--section "heading"]... [--path /x]... | map | still <f,f,...> | preview | final
+# promo.sh film  <name> <film> [preview|final]    quick draft from films/<film>.json scene presets
 #   Records clips that are missing or older than their flow (RERECORD=1 forces). preview: half size.
-#   PROMO_GL (default swangle; angle on a machine with a GPU), PROMO_CONCURRENCY (default 2).
+#   PROMO_GL (default swangle; angle on a machine with a GPU), PROMO_CONCURRENCY (film: 2, studio: nproc).
 # <name> may also be a path to a project dir. Env: PROMO_PROJECTS (default ~/promo-projects), PROMO_WORK.
 set -euo pipefail
 
@@ -196,8 +198,102 @@ case "$CMD" in
       echo "contact sheet: $SHEET"
     done
     ;;
+  studio)
+    DIR=$(project_dir "${1:?usage: promo.sh studio <name> <film> new|facts|map|still|preview|final}")
+    FILM=${2:?usage: promo.sh studio <name> <film> new|facts|map|still|preview|final}
+    STEP=${3:?usage: promo.sh studio <name> <film> new|facts|map|still|preview|final}
+    ARG=$1
+    shift 3
+    SDIR="$DIR/studio/$FILM"
+    bootstrap
+    ORIGIN=$(node -e "console.log(JSON.parse(require('fs').readFileSync(process.argv[1])).origin)" "$DIR/project.json")
+    NAME=$(node -e "console.log(JSON.parse(require('fs').readFileSync(process.argv[1])).name)" "$DIR/project.json")
+    case "$STEP" in
+      new)
+        [ -e "$SDIR/Film.tsx" ] && { echo "already exists: $SDIR/Film.tsx" >&2; exit 1; }
+        mkdir -p "$SDIR/public"
+        cp "$WORK/kit/new/Film.tsx" "$WORK/kit/new/score.json" "$SDIR/"
+        node -e "
+          const fs = require('fs'), [dir, sdir, film, origin] = process.argv.slice(1)
+          const p = JSON.parse(fs.readFileSync(dir + '/project.json')), b = p.brand ?? {}
+          const f = sdir + '/Film.tsx'
+          fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace('__TITLE__', film).replace('__ACCENT__', b.accent ?? '#ff9a3d').replace('__NAME__', b.name ?? p.name).replace('__HOST__', new URL(origin).host))
+          console.log(b.logo ? dir + '/' + b.logo : '')
+        " "$DIR" "$SDIR" "$FILM" "$ORIGIN" > "$SDIR/.logo"
+        LOGO=$(cat "$SDIR/.logo"); rm -f "$SDIR/.logo"
+        [ -n "$LOGO" ] && ffmpeg -loglevel error -y -i "$LOGO" "$SDIR/public/logo.png"
+        echo "created $SDIR (Film.tsx, score.json, public/)"
+        echo "next: promo.sh studio $ARG $FILM facts --section \"<heading>\" ...   then write the brief and storyboard"
+        ;;
+      facts)
+        node "$WORK/kit/shoot.mjs" "$ORIGIN" "$SDIR/public" "$@"
+        ;;
+      map)
+        node "$WORK/kit/dots.mjs" "$SDIR/public/dots.png"
+        ;;
+      still|preview|final)
+        [ -f "$SDIR/Film.tsx" ] || { echo "no $SDIR/Film.tsx; run: promo.sh studio $ARG $FILM new" >&2; exit 1; }
+        S="$WORK/studio/$NAME-$FILM"
+        mkdir -p "$S/src" "$S/public" "$S/out" "$DIR/check"
+        ln -sfn "$WORK/node_modules" "$S/node_modules"
+        cp "$WORK/package.json" "$S/"
+        rsync -a --delete --exclude public --exclude facts.txt --exclude score.json "$SDIR/" "$S/src/"
+        rsync -a --delete "$SDIR/public/" "$S/public/"
+        cp "$WORK/kit/kit.tsx" "$S/src/kit.tsx"
+        printf "import { registerRoot } from 'remotion';\nimport { Root } from './Root';\n\nregisterRoot(Root);\n" > "$S/src/index.ts"
+        cat > "$S/src/Root.tsx" <<'EOF'
+import React from 'react';
+import { Composition } from 'remotion';
+import * as F from './Film';
+
+const fps = (F as { FPS?: number }).FPS ?? 30;
+export const Root: React.FC = () => (
+  <>
+    <Composition id="H" component={F.Film} durationInFrames={F.TOTAL} fps={fps} width={1920} height={1080} />
+    <Composition id="V" component={F.Film} durationInFrames={F.TOTAL} fps={fps} width={1080} height={1920} />
+  </>
+);
+EOF
+        if [ -f "$SDIR/score.json" ]; then node "$WORK/kit/score.mjs" "$SDIR/score.json" "$S/public/score.wav"; fi
+        ASPECTS=$(node -e "const m = /export const aspects\s*=\s*\[([^\]]*)\]/.exec(require('fs').readFileSync(process.argv[1], 'utf8')); console.log(m ? (m[1].match(/9:16|16:9/g) ?? []).join(' ') : '16:9 9:16')" "$SDIR/Film.tsx")
+        IDS=$(echo "$ASPECTS" | sed 's/16:9/H/; s/9:16/V/' | tr ' ' ',')
+        cd "$S"
+        if [ "$STEP" = still ]; then
+          FRAMES=${1:?usage: promo.sh studio <name> <film> still <frame,frame,...>}
+          rm -f "$DIR/check/$FILM"-[HV]-*.png
+          node "$WORK/kit/stills.mjs" "$S" "$SHELL_BIN" "$DIR/check/$FILM" "$IDS" "$FRAMES"
+          for ID in ${IDS//,/ }; do
+            ls "$DIR/check/$FILM-$ID"-*.png 2>/dev/null | sort -V > out/stills.txt || true
+            COUNT=$(wc -l < out/stills.txt); [ "$COUNT" -gt 0 ] || continue
+            if [ "$ID" = H ]; then COLS=3; else COLS=6; fi
+            INPUTS=(); while read -r P; do INPUTS+=(-i "$P"); done < out/stills.txt
+            ffmpeg -loglevel error -y "${INPUTS[@]}" -filter_complex "$(seq 0 $((COUNT - 1)) | sed 's/.*/[&:v]/' | tr -d '\n')concat=n=$COUNT:v=1:a=0,tile=${COLS}x$(( (COUNT + COLS - 1) / COLS ))" -frames:v 1 "$DIR/check/$FILM-stills-$ID.png"
+            echo "stills sheet: $DIR/check/$FILM-stills-$ID.png (frames in order: $FRAMES)"
+          done
+          exit 0
+        fi
+        TITLE=$(node -e "const m = /export const title\s*=\s*['\"]([^'\"]+)/.exec(require('fs').readFileSync(process.argv[1], 'utf8')); console.log(m ? m[1] : process.argv[2])" "$SDIR/Film.tsx" "$FILM")
+        DEST=$(node -e "const p = JSON.parse(require('fs').readFileSync(process.argv[1])); console.log(p.out ?? process.argv[2] + '/videos')" "$DIR/project.json" "$DIR")
+        mkdir -p "$DEST"
+        if [ "$STEP" = preview ]; then SUFFIX="-预览"; RENDER=(--scale=0.5 --crf=26); else SUFFIX=""; RENDER=(--crf=14); fi
+        for ID in ${IDS//,/ }; do
+          if [ "$ID" = H ]; then LABEL=横屏; TILE="scale=320:-1,tile=4x3"; else LABEL=竖屏; TILE="scale=180:-1,tile=6x2"; fi
+          OUT="$DEST/$TITLE-$LABEL$SUFFIX.mp4"
+          echo "== render $LABEL ($STEP) -> $OUT"
+          npx remotion render src/index.ts "$ID" "out/$ID.mp4" --codec=h264 --pixel-format=yuv420p "${RENDER[@]}" \
+            --gl="${PROMO_GL:-swangle}" --concurrency="${PROMO_CONCURRENCY:-$(nproc)}" --timeout=120000 --browser-executable="$SHELL_BIN" --log=error
+          cp "out/$ID.mp4" "$OUT"
+          DUR=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$OUT")
+          ffmpeg -loglevel error -y -i "$OUT" -vf "fps=12/$DUR,$TILE" -frames:v 1 "${OUT%.mp4}-缩略图.png"
+          echo "DONE $OUT (${DUR}s)"
+          echo "contact sheet: ${OUT%.mp4}-缩略图.png"
+        done
+        ;;
+      *) echo "unknown studio step: $STEP (new|facts|map|still|preview|final)" >&2; exit 1 ;;
+    esac
+    ;;
   *)
-    sed -n '2,11p' "$0"
+    sed -n '2,12p' "$0"
     exit 1
     ;;
 esac

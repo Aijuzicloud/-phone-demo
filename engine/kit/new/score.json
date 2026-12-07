@@ -1,0 +1,12 @@
+{
+  "bpm": 120,
+  "fps": 30,
+  "frames": 600,
+  "cues": [
+    { "f": 0, "sound": "drone", "dur": 4 },
+    { "f": 210, "sound": "riser", "dur": 1 },
+    { "f": 240, "sound": "hit", "chord": "C" },
+    { "f": 240, "sound": "groove", "toF": 480, "chords": ["C", "G", "Am", "F"], "kickFromF": 300, "hatFromF": 360 },
+    { "f": 480, "sound": "end", "chord": "C" }
+  ]
+}
