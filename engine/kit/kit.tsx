@@ -23,7 +23,7 @@ export const useStage = () => {
 /** One line of type that rises out of a mask at frame `at`. */
 export const Reveal: React.FC<{
   at: number; size: number; color?: string; weight?: number; dur?: number; children: React.ReactNode; style?: React.CSSProperties;
-}> = ({ at, size, color = '#f5f5f7', weight = 800, dur = 16, children, style }) => {
+}> = ({ at, size, color = '#1d1d1f', weight = 800, dur = 16, children, style }) => {
   const f = useCurrentFrame();
   const p = prog(f, at, dur);
   return (
@@ -97,7 +97,7 @@ export const track = (pts: Pt[]) => {
   return { at, d, total };
 };
 
-/* ---------- dot map (public/dots.png from `promo.sh studio <p> <film> map`) ---------- */
+/* ---------- dot map (public/dots.png from `promo.sh studio <p> <film> map`; white dots, add filter: 'invert(1)' on a light film) ---------- */
 export const DOTS_W = 7200, DOTS_H = 3600;
 export type Cam = { lon: number; lat: number; deg: number };
 /** Camera looking at lon/lat with `deg` degrees of longitude across the frame width. */
@@ -118,15 +118,23 @@ export const mixCam = (a: Cam, b: Cam, t: number): Cam => ({
 });
 
 /* ---------- evidence ---------- */
-/** Flat, front-facing browser window around a screenshot. */
-export const BrowserFrame: React.FC<{ width: number; src: string; ratio?: number; host?: string; u: number; style?: React.CSSProperties }> = ({
-  width, src, ratio = 900 / 1440, host, u, style,
+/** Flat, front-facing browser window around a screenshot. `dark` for a dark film. */
+export const BrowserFrame: React.FC<{ width: number; src: string; ratio?: number; host?: string; u: number; dark?: boolean; style?: React.CSSProperties }> = ({
+  width, src, ratio = 900 / 1440, host, u, dark = false, style,
 }) => (
-  <div style={{ width, borderRadius: 14 * u, overflow: 'hidden', background: '#111317', boxShadow: `0 ${40 * u}px ${120 * u}px rgba(0,0,0,.6), 0 0 0 ${u}px rgba(255,255,255,.08)`, ...style }}>
+  <div
+    style={{
+      width, borderRadius: 14 * u, overflow: 'hidden', background: dark ? '#111317' : '#ffffff',
+      boxShadow: dark
+        ? `0 ${40 * u}px ${120 * u}px rgba(0,0,0,.6), 0 0 0 ${u}px rgba(255,255,255,.08)`
+        : `0 ${30 * u}px ${90 * u}px rgba(16,24,40,.16), 0 ${8 * u}px ${24 * u}px rgba(16,24,40,.08), 0 0 0 ${u}px rgba(16,24,40,.08)`,
+      ...style,
+    }}
+  >
     <div style={{ height: 40 * u, display: 'flex', alignItems: 'center', padding: `0 ${16 * u}px`, gap: 8 * u }}>
-      {[0, 1, 2].map((i) => <div key={i} style={{ width: 11 * u, height: 11 * u, borderRadius: 6 * u, background: '#3a3d44' }} />)}
+      {[0, 1, 2].map((i) => <div key={i} style={{ width: 11 * u, height: 11 * u, borderRadius: 6 * u, background: dark ? '#3a3d44' : '#d9dbe0' }} />)}
       <div style={{ flex: 1, display: 'flex', justifyContent: 'center' }}>
-        {host && <div style={{ padding: `${4 * u}px ${40 * u}px`, borderRadius: 8 * u, background: '#1c1f24', color: '#8b9099', fontSize: 16 * u }}>{host}</div>}
+        {host && <div style={{ padding: `${4 * u}px ${40 * u}px`, borderRadius: 8 * u, background: dark ? '#1c1f24' : '#f1f2f5', color: dark ? '#8b9099' : '#6e6e73', fontSize: 16 * u }}>{host}</div>}
       </div>
     </div>
     <Img src={src} style={{ width, height: width * ratio, display: 'block', objectFit: 'cover', objectPosition: 'top' }} />

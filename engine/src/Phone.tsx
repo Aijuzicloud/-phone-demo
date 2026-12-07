@@ -9,6 +9,20 @@ export const PHONE = { width: SCREEN.width + (BEZEL + RING) * 2, height: SCREEN.
 const SCREEN_RADIUS = 55 * K;
 const ink = '#0b0f17';
 
+export type PhoneFinish = 'silver' | 'graphite';
+const FINISH: Record<PhoneFinish, { rim: string; button: string; edge: string }> = {
+  silver: {
+    rim: 'linear-gradient(145deg, #f7f8fa 0%, #c8ccd3 22%, #e9ebef 50%, #b6bbc3 78%, #f4f5f7 100%)',
+    button: 'linear-gradient(90deg, #d5d8dd, #a7acb4)',
+    edge: 'inset 0 0 0 1px rgba(0,0,0,0.10)',
+  },
+  graphite: {
+    rim: 'linear-gradient(145deg, #8a8f98 0%, #3b3f46 22%, #23262c 50%, #4a4e56 78%, #9aa0a8 100%)',
+    button: 'linear-gradient(90deg, #5d626a, #2c2f35)',
+    edge: 'inset 0 0 0 1px rgba(255,255,255,0.12)',
+  },
+};
+
 const StatusBar: React.FC = () => (
   <div
     style={{
@@ -48,16 +62,16 @@ const StatusBar: React.FC = () => (
   </div>
 );
 
-export const Phone: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+export const Phone: React.FC<{ children: React.ReactNode; finish?: PhoneFinish }> = ({ children, finish = 'silver' }) => (
   <div
     style={{
       position: 'relative',
       width: PHONE.width,
       height: PHONE.height,
       borderRadius: SCREEN_RADIUS + BEZEL + RING,
-      background: 'linear-gradient(145deg, #8a8f98 0%, #3b3f46 22%, #23262c 50%, #4a4e56 78%, #9aa0a8 100%)',
+      background: FINISH[finish].rim,
       padding: RING,
-      boxShadow: '0 60px 120px rgba(16,24,40,0.16), 0 24px 48px rgba(16,24,40,0.12), inset 0 0 0 1px rgba(255,255,255,0.12)',
+      boxShadow: `0 60px 120px rgba(16,24,40,0.18), 0 24px 48px rgba(16,24,40,0.12), ${FINISH[finish].edge}`,
     }}
   >
     {[
@@ -75,7 +89,7 @@ export const Phone: React.FC<{ children: React.ReactNode }> = ({ children }) => 
           width: 6,
           height: b.h,
           borderRadius: 3,
-          background: 'linear-gradient(90deg, #5d626a, #2c2f35)',
+          background: FINISH[finish].button,
         }}
       />
     ))}

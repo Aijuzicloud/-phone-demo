@@ -1,8 +1,8 @@
 ---
 name: phone-demo
 description: >-
-  Turn any website or web app into a phone tutorial video (iPhone frame, touch points,
-  push-ins, brand outro), or direct a product promo film / new-feature launch video in
+  Turn any website or web app into a Telegram-style feature demo / tutorial video (light
+  background, silver iPhone, touch points, smooth auto camera, brand outro), or direct a product promo film / new-feature launch video in
   landscape and portrait: research the real site, find one idea and one visual motif,
   write a beat sheet, then hand-write the film in Remotion with a small kit (type reveals,
   animated paths, dotted world map, browser frame) and a score synthesized to picture events.
@@ -17,8 +17,10 @@ description: >-
 | | 使用教程（`promo.sh make`） | 宣传片（`promo.sh studio`） | 新功能介绍（`promo.sh studio`） |
 |---|---|---|---|
 | 目的 | 教会用户一步步操作 | 让人记住这个产品、想去用 | 让老用户知道多了什么、马上去试 |
-| 画面 | 竖屏 iPhone 外框录屏，触摸点，点击推近 | 横屏 + 竖屏；为这支片子单独写的画面，一个主意象贯穿全片，真实界面只作证据 | 同宣传片，以真实界面特写为主 |
+| 画面 | Telegram 新功能演示风格：浅灰背景上的银色 iPhone，方形 1:1；镜头自动取景（先全景，再推近到操作所在的上/下半屏，关键处特写），触摸点 | 横屏 + 竖屏；为这支片子单独写的画面，一个主意象贯穿全片，真实界面只作证据 | 同宣传片，以真实界面特写为主 |
 | 声音 | 无 | 按画面事件合成的配乐和音效，或用户的音乐；切点卡拍 | 同左 |
+
+**默认明亮主题**：教程是浅灰背景 + 银色手机，宣传片是浅色底 + 深色字。用户明确要深色、或品牌本身是深色调时才用深色。
 
 用户说「教程」「怎么操作」→ 教程；说「宣传片」「产品片」「品牌」→ 宣传片；说「新功能」「上新」「更新介绍」「发布」→ 新功能介绍。后两种走文末的[导演模式](#宣传片和新功能介绍导演模式)。
 
@@ -81,41 +83,43 @@ export default async function ({ page, start, tap, type, scroll, mark, sleep }) 
   await start()                                                    // 必须第一句
   await tap(page.getByRole('link', { name: '产品', exact: true }), { after: 900 })
   await page.getByRole('heading', { name: '选择套餐' }).waitFor()   // 换页后等标题
-  await tap(page.getByRole('button', { name: /^基础版/ }), { zoom: true })  // 关键选择才推近
+  await tap(page.getByRole('button', { name: /^基础版/ }), { zoom: true })  // 关键选择才特写
   await type(page.getByPlaceholder('邮箱'), 'demo@example.com')
   await tap(page.getByRole('button', { name: '提交', exact: true }))
   await page.getByText('提交成功').waitFor()
-  mark('success', { x: 195, y: 300, s: 1.3, hold: 'end' })        // 结果画面推近并停到片尾
+  mark('success', { x: 195, y: 300, hold: 'end' })                // 结果画面特写并停到片尾
   await sleep(2000)                                                // 结尾留 2 秒
 }
 ```
 
 规则：
 - 只用 probe 给出的定位写法；每次换页后先 `waitFor` 一个标题或文字，再点下一个。
-- `tap()` 会自动滚动到元素、画触摸点，**不要自己写 `page.click`**。镜头默认不动，按下面的镜头规则决定是否加 `{ zoom: true }`。
-- 每个关键结果（支付成功、部署完成、详情页）加一个 `mark(名字, 焦点)`，镜头会推近；最后一个用 `hold: 'end'`。
+- `tap()` 会自动滚动到元素、画触摸点，**不要自己写 `page.click`**。镜头会自动跟随点击取景，只按下面的镜头规则决定是否加 `{ zoom: true }` 特写。
+- 每个关键结果（支付成功、部署完成、详情页）加一个 `mark(名字, 焦点)`，镜头会特写；最后一个用 `hold: 'end'`。
 
-### 镜头规则（推近 = 重要）
+### 镜头规则（Telegram 新功能演示风格）
 
-每次点击都推近会让画面来回晃，只在观众**必须看清**的时候推近：
+镜头是自动的，不用写：开头约 1 秒完整手机，然后平滑推近（1.3 倍）到第一次点击所在的上半屏或下半屏；之后只有点击会跑出画面时才平移；结尾拉回完整手机，接品牌片尾。所有运动约 1.4 秒、缓入缓出，不会每次点击都晃。
 
-| 推近 | 不推近 |
+你只决定**特写**（1.55 倍，对准一个点）放在哪：
+
+| 特写 | 不特写 |
 |---|---|
 | 教程要教的关键选择：选地区、套餐、系统，打开关键开关 → `tap(..., { zoom: true })` | 导航：底部 tab、返回、「下一步」「去开通」「确认」等流程按钮 |
 | 需要看清的信息：收款地址、价格、节点链接、二维码 → `mark` 带焦点 | 点输入框、关闭弹窗、滚动 |
 | 结果画面：支付成功、开通完成、运行中 → `mark` 带焦点 | 同一页面里的次要点击 |
 
-- 整片 3–6 次推近，平均每 6–8 秒最多一次。`make` 时会打印 `camera: N push-ins`，太密或为 0 会出现 `WARNING camera`，**看到警告就回去删减或补充**。
-- 倍数：点击 `zoom: true`（1.3）；结果画面 `s: 1.25–1.35`；不要超过 1.4。
-- 两次推近相隔不到 1.6 秒时，镜头会直接平移过去，不会先拉远再拉近。
+- 整片 1–4 次特写，平均每 8 秒最多一次。`make` 时会打印 `camera: auto framing, N detail push-ins`，太密会出现 `WARNING camera`，**看到警告就回去删减**。
+- `mark` 的 `s` 不用写（默认 1.55，可写到 1.8）；`hold: 'end'` 停到片尾前拉远。
+- 画幅、背景和机身在 project.json 里改：`aspect`（`1:1` 默认、`9:16`、`16:9`）、`bg`（CSS 颜色，或两个颜色的数组做径向渐变）、`phone`（`silver` 默认、`graphite` 深色机身）。
 - mock 模式下改了 `state` 后，页面不会自己刷新，要用 `push(事件)` 通知页面（如扣款后 `push('order.paid')`）。项目包的 `setup.mjs` 可以封装辅助函数（如 [examples/mock-shop](examples/mock-shop/setup.mjs) 的 `completeOrder`），在里面改状态并推送。
 - 全部 API 见 [reference.md](reference.md#流程-api)。
 
 ### 4–5. 预览 → 成片
 
 ```bash
-promo.sh make <项目> <流程> preview   # 540×960 30fps；30 秒视频约 3 分钟（8 核）
-promo.sh make <项目> <流程> final     # 1080×1920 60fps；50 秒视频约 13 分钟（8 核）
+promo.sh make <项目> <流程> preview   # 半尺寸 30fps；30 秒视频约 3–4 分钟（8 核）
+promo.sh make <项目> <流程> final     # 1080×1080（默认 1:1）60fps；50 秒视频约 13 分钟（8 核）
 SKIP_RECORD=1 promo.sh make <项目> <流程> final   # 只改了镜头/片尾时，跳过录制
 ```
 
@@ -186,7 +190,7 @@ ffmpeg -loglevel error -y -ss 45.9 -i ~/.cache/phone-demo/public/<项目>-<流�
 | 字就是旁白 | 大字、一种字体、最多两种字重；关掉声音也能看懂 |
 | 动作少而重复 | 整片只用三种动作（例如：字从遮罩里升起、线条描绘、镜头缓慢推近），反复用。动作种类多了就像模板库 |
 | 切点卡拍 | 硬切为主，切在小节或拍上；Apple 约每分钟 24 个节拍点 |
-| 黑场开场，结果停够 | 开头 1–2 秒几乎全黑；结果画面停留时间比你觉得够的再长一倍 |
+| 留白开场，结果停够 | 开头 1–2 秒画面几乎空白（默认浅色底，深色片才是黑场）；结果画面停留时间比你觉得够的再长一倍 |
 | 真实界面只作证据 | 整片最多 1–2 个真实界面镜头，正对镜头、平面、够大，不斜放、不旋转 |
 | 声音标记事件 | 关键动作各配一个声音：转折有重击，到达有清亮的叮声，切换有气流声 |
 | 片尾故意朴素 | Logo、名字、网址、一个行动按钮，停 3–4 秒 |

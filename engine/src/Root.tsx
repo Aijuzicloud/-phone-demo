@@ -6,58 +6,81 @@ import { type Motif, MOTIFS } from './look';
 import type { Callout, Source } from './scenes/Flat';
 import type { Place } from './scenes/Globe';
 import { type Chart, type Compare, type Feature, iconOf, type Quote, type Step } from './scenes/Panels';
-import { FPS, H, OUTRO, Promo, W, type CameraKey, type PromoProps } from './Promo';
+import { K, SCREEN_CSS } from './Phone';
+import { fitOf, FPS, OUTRO, Promo, type CameraKey, type PromoProps, type TutorialAspect, TUTORIAL_SIZES } from './Promo';
 import { type Enter, ENTERS, type Exit, EXITS, type Move, MOVES, RHYTHM_NAMES, rhythmAt, type RhythmName } from './shots';
 
-type FocusSpec = { x: number; y: number; s: number; hold: number | 'end'; delay?: number };
+type FocusSpec = { x: number; y: number; s?: number; hold: number | 'end'; delay?: number };
 type RecEvent = { t: number; type: string; x?: number; y?: number; zoom?: number; focus?: FocusSpec };
-type Focus = { t: number; x: number; y: number; s: number; hold: number };
 type Meta = { durationMs: number; events: RecEvent[] };
+type Item = { t: number; x: number; y: number; detail?: number; hold: number };
 
-const BASE = { s: 1, x: 195, y: 422 };
-const TAP_HOLD_MS = 900;
-const EASE_MS = 600;
-const MERGE_GAP_MS = 1600;
+const CENTER = { x: SCREEN_CSS.width / 2, y: SCREEN_CSS.height / 2 };
+const ZOOM = 1.3; // working framing: top or bottom half of the phone
+const DETAIL = 1.55; // one stronger push for something the viewer must read
+const MOVE_MS = 1400; // every camera move takes 1.2–1.8s
+const PULL_MS = 1800; // long pull out at the end
+const TAP_HOLD_MS = 1100;
+const EDGE = 27; // show this much past the screen edge so the phone's rim and Dynamic Island stay in frame
 
-/** Push in only on taps marked zoom and on mark() with a focus; pan between close moments, ease back out between far ones. */
-function cameraFor({ events, durationMs }: Meta): CameraKey[] {
-  const taps: Focus[] = events
-    .filter((e) => e.type === 'tap' && e.zoom && e.x !== undefined && e.y !== undefined)
-    .map((e) => ({ t: e.t, x: e.x!, y: e.y!, s: e.zoom!, hold: TAP_HOLD_MS }));
-  const marks: Focus[] = events
-    .filter((e) => e.focus)
-    .map((e) => {
-      const f = e.focus!;
-      const t = e.t + (f.delay ?? 200);
-      return { t, x: f.x, y: f.y, s: f.s, hold: f.hold === 'end' ? durationMs - t : f.hold };
-    });
-  const items = [...taps, ...marks].sort((a, b) => a.t - b.t);
-  const keys: CameraKey[] = [{ t: 0, ...BASE }];
-  const push = (t: number, s: number, x: number, y: number) => {
+/**
+ * Telegram-style camera: whole phone for a beat, one push in to the half of the phone where the action is,
+ * pan between top and bottom only when a tap would fall outside the frame, a stronger push for zoom taps and
+ * focused marks, and a long pull out at the end. Never a zoom per tap.
+ */
+function cameraFor({ events, durationMs }: Meta, W: number, H: number): CameraKey[] {
+  const per = (z: number) => fitOf(W, H) * z * K;
+  const halfH = (z: number) => H / per(z) / 2;
+  const halfW = (z: number) => W / per(z) / 2;
+  const TOP = halfH(ZOOM) - EDGE;
+  const BOTTOM = SCREEN_CSS.height - halfH(ZOOM) + EDGE;
+  const clampY = (y: number, z: number) => Math.min(Math.max(y, halfH(z) - EDGE), SCREEN_CSS.height - halfH(z) + EDGE);
+  const clampX = (x: number, z: number) =>
+    halfW(z) >= CENTER.x + EDGE ? CENTER.x : Math.min(Math.max(x, halfW(z) - EDGE), SCREEN_CSS.width - halfW(z) + EDGE);
+  const regionFor = (y: number) => (Math.abs(y - TOP) <= Math.abs(y - BOTTOM) + 80 ? TOP : BOTTOM);
+  const inView = (y: number, cy: number, z: number) => Math.abs(y - cy) <= halfH(z) - 70;
+
+  const items: Item[] = [
+    ...events
+      .filter((e) => e.type === 'tap' && e.x !== undefined && e.y !== undefined)
+      .map((e) => ({ t: e.t, x: e.x!, y: e.y!, detail: e.zoom ? Math.max(e.zoom, DETAIL) : undefined, hold: TAP_HOLD_MS })),
+    ...events
+      .filter((e) => e.focus)
+      .map((e) => {
+        const f = e.focus!;
+        const t = e.t + (f.delay ?? 200);
+        return { t, x: f.x, y: f.y, detail: Math.min(1.8, Math.max(f.s ?? DETAIL, DETAIL)), hold: f.hold === 'end' ? durationMs - t : f.hold };
+      }),
+  ].sort((a, b) => a.t - b.t);
+
+  const keys: CameraKey[] = [{ t: 0, s: 1, ...CENTER }];
+  let cur = { s: 1, ...CENTER };
+  let busy = 0;
+  const go = (start: number, arrive: number, s: number, x: number, y: number) => {
     const last = keys[keys.length - 1];
-    keys.push({ t: Math.max(t, last.t + 1), s, x, y });
+    start = Math.max(start, last.t);
+    arrive = Math.max(arrive, start + 450);
+    if (start > last.t) keys.push({ t: start, ...cur });
+    keys.push({ t: arrive, s, x, y });
+    cur = { s, x, y };
   };
-  let prev: Focus | null = null;
+
+  const first = items[0];
+  const openAt = Math.max(250, Math.min(1000, (first?.t ?? 2600) - MOVE_MS - 200));
+  go(openAt, openAt + MOVE_MS, ZOOM, CENTER.x, first ? regionFor(first.y) : TOP);
+
   for (const item of items) {
-    const arrive = item.t - 80;
-    if (prev) {
-      const prevEnd = prev.t + prev.hold;
-      push(Math.min(prevEnd, arrive - 1), prev.s, prev.x, prev.y);
-      if (arrive - prevEnd >= MERGE_GAP_MS) {
-        push(prevEnd + EASE_MS, BASE.s, BASE.x, BASE.y);
-        push(arrive - EASE_MS, BASE.s, BASE.x, BASE.y);
-      }
-    } else {
-      push(arrive - EASE_MS, BASE.s, BASE.x, BASE.y);
-    }
-    push(arrive, item.s, item.x, item.y);
-    prev = item;
+    if (cur.s !== ZOOM && item.t - 150 > busy + MOVE_MS) go(busy, busy + MOVE_MS, ZOOM, CENTER.x, regionFor(cur.y));
+    const arrive = item.t - 150;
+    if (item.detail) go(Math.max(busy, arrive - MOVE_MS), arrive, item.detail, clampX(item.x, item.detail), clampY(item.y, item.detail));
+    else if (cur.s !== ZOOM || !inView(item.y, cur.y, ZOOM)) go(Math.max(busy, arrive - MOVE_MS), arrive, ZOOM, CENTER.x, regionFor(item.y));
+    busy = Math.max(busy, item.t + (item.detail ? item.hold : 200));
   }
-  if (prev) push(prev.t + prev.hold, prev.s, prev.x, prev.y);
+  go(Math.min(Math.max(busy, durationMs - PULL_MS), durationMs - 900), durationMs, 1, CENTER.x, CENTER.y);
   return keys;
 }
 
-type Props = PromoProps & { flow: string; preview?: boolean };
+type Props = PromoProps & { flow: string; preview?: boolean; aspect?: TutorialAspect };
 
 type StoryScene = {
   clip?: string;
@@ -219,7 +242,7 @@ function timeline(b: FilmBundle): { props: FilmProps; frames: number } {
   const outro = b.film.outro;
   cursor += outro.seconds !== undefined ? outro.seconds / spb : (outro.beats ?? 8);
   const frames = at(cursor);
-  const look: Look = { backdrop: 'midnight', accent: '#ff9a3d', finish: 'graphite', ...b.film.look };
+  const look: Look = { backdrop: 'studio', accent: '#ff9a3d', finish: 'silver', ...b.film.look };
   return {
     frames,
     props: {
@@ -259,18 +282,23 @@ export const Root: React.FC = () => (
     <Composition
       id="Promo"
       component={Promo as React.FC<Props>}
-      width={W}
-      height={H}
+      width={1080}
+      height={1080}
       fps={FPS}
       durationInFrames={1}
       defaultProps={{ flow: '', video: '', durationMs: 0, camera: [], brand: { name: '' } } as Props}
       calculateMetadata={async ({ props }) => {
         const meta: Meta = await fetch(staticFile(`${props.flow}.json`)).then((r) => r.json());
         const fps = props.preview ? 30 : FPS;
+        const aspect = props.aspect ?? '1:1';
+        if (!TUTORIAL_SIZES[aspect]) throw new Error(`unknown tutorial aspect "${aspect}" (use ${Object.keys(TUTORIAL_SIZES).join(', ')})`);
+        const [width, height] = TUTORIAL_SIZES[aspect];
         return {
           fps,
+          width,
+          height,
           durationInFrames: Math.round((meta.durationMs / 1000 + OUTRO) * fps),
-          props: { ...props, video: `${props.flow}.mp4`, durationMs: meta.durationMs, camera: cameraFor(meta) },
+          props: { ...props, video: `${props.flow}.mp4`, durationMs: meta.durationMs, camera: cameraFor(meta, width, height) },
         };
       }}
     />

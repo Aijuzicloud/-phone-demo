@@ -2,7 +2,7 @@
 # promo.sh init  <name> <url>                     create ~/promo-projects/<name> from the template
 # promo.sh probe <name> <path> [--device laptop] [--click "text"]... list tappable elements + screenshot of a page
 # promo.sh make  <name> <flow> [preview|final]    record + render one flow
-#   preview: 540x960 30fps for checking pacing/camera. final: 1080x1920 60fps.
+#   preview: half size 30fps for checking pacing/camera. final: 1080x1080 (project.json aspect) 60fps.
 #   SKIP_RECORD=1 re-renders from the last recording (camera/outro tweaks only).
 # promo.sh studio <name> <film> <step>           hand-written film in studio/<film>/Film.tsx, 16:9 + 9:16
 #   new | facts [--section "heading"]... [--path /x]... | map | still <f,f,...> | preview | final
@@ -91,7 +91,7 @@ case "$CMD" in
         brand.logo = logo
       }
       const { title } = await import(p.dir + '/flows/$FLOW.mjs')
-      writeFileSync('out/$KEY.props.json', JSON.stringify({ flow: '$KEY', brand, preview: '$MODE' === 'preview' }))
+      writeFileSync('out/$KEY.props.json', JSON.stringify({ flow: '$KEY', brand, preview: '$MODE' === 'preview', aspect: p.aspect ?? '1:1', look: { bg: p.bg, phone: p.phone ?? 'silver' } }))
       mkdirSync(p.out, { recursive: true })
       writeFileSync('out/$KEY.dest', p.out + '/' + (title ?? '$FLOW'))
     " "$DIR"

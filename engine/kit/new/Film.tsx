@@ -8,14 +8,15 @@ export const title = '__TITLE__';
 // 120 BPM at 30fps: beat = 15 frames, bar = 60. Put every cut on a bar or a beat.
 export const TOTAL = 600;
 
-const BG = '#06070a', INK = '#f5f5f7', MUTED = '#8b9099', ACCENT = '__ACCENT__';
+// Light by default. Go dark only when the user asks for it or the brand is dark.
+const BG = '#fbfbfd', INK = '#1d1d1f', MUTED = '#6e6e73', ACCENT = '__ACCENT__';
 const FONT = '"Noto Sans CJK SC", "PingFang SC", sans-serif';
 
 const Hook: React.FC = () => {
   const { u, P } = useStage();
   return (
     <AbsoluteFill style={{ background: BG, alignItems: 'center', justifyContent: 'center', fontFamily: FONT }}>
-      <Reveal at={10} size={(P ? 96 : 84) * u}>一句说出观众的痛点</Reveal>
+      <Reveal at={10} size={(P ? 96 : 84) * u} color={INK}>一句说出观众的痛点</Reveal>
     </AbsoluteFill>
   );
 };
@@ -26,7 +27,7 @@ const End: React.FC = () => {
   return (
     <AbsoluteFill style={{ background: BG, alignItems: 'center', justifyContent: 'center', fontFamily: FONT }}>
       <Img src={staticFile('logo.png')} style={{ width: 120 * u, height: 120 * u, borderRadius: 30 * u, opacity: prog(f, 0, 18), marginBottom: 30 * u }} />
-      <Reveal at={4} size={104 * u} weight={900}>__NAME__</Reveal>
+      <Reveal at={4} size={104 * u} weight={900} color={INK}>__NAME__</Reveal>
       <Rule at={12} width={300 * u} color={ACCENT} thick={4 * u} style={{ margin: `${14 * u}px 0 ${34 * u}px` }} />
       <Reveal at={16} size={46 * u} weight={500} color={MUTED}>__HOST__</Reveal>
     </AbsoluteFill>

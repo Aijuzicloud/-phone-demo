@@ -4,7 +4,7 @@
 
 给任何网站做三种视频：
 
-- **使用教程**：竖屏手机演示，iPhone 风格外框、点击高亮、镜头推近。
+- **使用教程**：Telegram 新功能演示风格。浅灰背景上的银色 iPhone，触摸点高亮，镜头自动取景：先看全貌，再平滑推近到操作区域，关键处特写。
 - **宣传片**：横屏 16:9 和竖屏 9:16 两个版本。agent 像导演一样工作：先读网站，定一句话主意和一个贯穿全片的主意象，写节拍表给你确认，再为这支片子单独写画面代码，配乐和音效对齐画面事件。
 - **新功能介绍**：同样的做法，围绕「以前麻烦，现在一步搞定」展开。
 
@@ -14,7 +14,7 @@
 git clone git@github.com:Aijuzicloud/-phone-demo.git ~/.cursor/skills/phone-demo
 ```
 
-目录名必须是 `phone-demo`。然后对 agent 说，例如：「用 phone-demo 给 https://example.com 做一条竖屏教程」，或「用 phone-demo 给 https://example.com 做一条横竖屏的产品宣传片」。
+目录名必须是 `phone-demo`。然后对 agent 说，例如：「用 phone-demo 给 https://example.com 做一条教程」，或「用 phone-demo 给 https://example.com 做一条横竖屏的产品宣传片」。
 
 ## 环境要求
 
@@ -30,7 +30,7 @@ sudo apt install -y xvfb ffmpeg rsync python3
 
 每个网站单独放在 `~/promo-projects/<名字>/`，不改网站自己的代码，也不为某个项目改引擎。录制时的页面调整（安全区、隐藏客服气泡）写在 `project.json` 里，作为注入的 CSS。
 
-教程成片是 1080×1920 的 H.264 视频，外加一张缩略图。`preview` 会先出一条 540×960 的检查版。
+教程成片默认是 1080×1080 的方形 H.264 视频（也可在 `project.json` 里设 `aspect` 为 `9:16` 或 `16:9`），外加一张缩略图。`preview` 会先出一条半尺寸的检查版。教程和宣传片默认都是明亮主题，要深色时在 `project.json` 或 Film.tsx 里改。
 
 宣传片讲的是产品能给用户带来什么，不是逐页介绍界面。做法参考 Apple、Linear、Stripe、Vercel 的发布片：5 秒内说清是什么，一个画面只说一件事，字就是旁白，整片只用三种动作反复出现，切点卡拍，真实界面只作证据出现一两次，片尾故意朴素。看不见的产品（网络、安全、支付、API）会被画成会动的示意图：节点、路径、沿路径移动的光点。
 

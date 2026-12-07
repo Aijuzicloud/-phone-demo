@@ -18,6 +18,9 @@
 | `desktopCss` | | 桌面录制（`device` 为 `laptop`/`browser`）时注入的 CSS |
 | `locale` | | 默认 `zh-CN` |
 | `out` | | 成片输出目录，默认 `<项目包>/videos` |
+| `aspect` | | 教程画幅：`1:1`（默认，1080×1080）、`9:16`（1080×1920）、`16:9`（1920×1080） |
+| `bg` | | 教程背景：CSS 颜色，或 `["中心色", "边缘色"]` 径向渐变；默认浅灰 `["#f2f2f6", "#dfe0e7"]` |
+| `phone` | | 教程手机外壳：`silver`（默认）、`graphite`（深色） |
 
 ### 安全区
 
@@ -89,18 +92,18 @@ WebSocket 用 `context.routeWebSocket(/\/ws$/, (ws) => ...)` 模拟推送。完�
 | 名称 | 用法 |
 |---|---|
 | `start(path?, ready?)` | **必须第一句**。打开页面、等 `ready`，开始计时 |
-| `tap(locator, { hold=110, after=520, zoom=false })` | 自动滚动到元素 → 触摸点 → 点击 → 等 `after` 毫秒。`zoom: true`（或倍数如 `1.25`）时镜头推近，只用于关键选择，见 SKILL.md 镜头规则 |
+| `tap(locator, { hold=110, after=520, zoom=false })` | 自动滚动到元素 → 触摸点 → 点击 → 等 `after` 毫秒。`zoom: true` 时镜头特写这次点击（1.55 倍），只用于关键选择；普通点击镜头自动取景，见 SKILL.md 镜头规则 |
 | `type(locator, text)` | 点输入框，逐字输入，然后失焦 |
 | `scroll(delta, ms=900, selector=null)` | 平滑滚动页面（或 `selector` 指定的容器，如 `'dialog[open]'`） |
 | `reveal(locator)` | 只滚动到元素可见，不点击 |
-| `mark(name, focus?)` | 打时间点。带 `focus` 时镜头推近：`{ x, y, s, hold, delay? }` |
+| `mark(name, focus?)` | 打时间点。带 `focus` 时镜头特写：`{ x, y, s?, hold, delay? }` |
 | `sleep(ms)` | 等待（控制节奏用） |
 | `push(event, payload?)` | 由 `setup.mjs` 返回。向页面推送 WebSocket 事件，让页面刷新 mock 状态 |
 | `page` / `context` / `project` | Playwright 原生对象 / 项目配置 |
 
 流程文件可以导出 `device`：`'phone'`（默认，390×844）、`'laptop'` 或 `'browser'`（都是 1440×900 桌面视口，鼠标点击）。桌面流程只能用在宣传片里，`make` 会拒绝。
 
-`focus` 字段：`x, y` 为屏幕坐标（宽 390、高 844，中心 `195, 422`）；`s` 为放大倍数（1.25–1.4）；`hold` 为停留毫秒数，或 `'end'` 表示停到片尾；`delay` 为推近延迟，默认 200ms。
+`focus` 字段：`x, y` 为屏幕坐标（宽 390、高 844，中心 `195, 422`）；`s` 为特写倍数（默认 1.55，范围 1.55–1.8）；`hold` 为停留毫秒数，或 `'end'` 表示停到片尾；`delay` 为推近延迟，默认 200ms。
 
 节奏参考：换页后 `after: 900`；同页内连续点击 `after: 500–650`；结果画面 `sleep(1500–2200)`；结尾 `sleep(2000)`。录制部分控制在 25–50 秒，成片会再加约 2 秒片尾 Logo。
 
@@ -136,7 +139,7 @@ score.json 整体字段：`bpm`（默认 120）、`fps`（默认 30）、`frames
   "title": "示例云 宣传片",
   "rhythm": "steady",
   "aspects": ["16:9", "9:16"],
-  "look": { "backdrop": "midnight", "motif": "particles", "finish": "graphite" },
+  "look": { "backdrop": "studio", "motif": "particles", "finish": "silver" },
   "music": { "file": "music.mp3", "volume": 0.8 },
   "scenes": [
     { "title": "海外业务，网络总掉链子？", "motif": "lines" },
@@ -159,9 +162,9 @@ score.json 整体字段：`bpm`（默认 120）、`fps`（默认 30）、`frames
 | `title` | 输出文件名，生成 `<title>-横屏.mp4`、`<title>-竖屏.mp4` |
 | `rhythm` | `calm`、`steady`（默认）、`punchy`、`build`，见 SKILL.md 节奏表 |
 | `aspects` | `["16:9", "9:16"]` 的子集，默认两个都出 |
-| `look.backdrop` | `midnight`（深色，默认）、`studio`（浅色棚拍）、`aurora`（深色 + 强光晕），或任意 CSS background（同时设 `look.dark`） |
+| `look.backdrop` | `studio`（浅色棚拍，默认）、`midnight`（深色）、`aurora`（深色 + 强光晕），或任意 CSS background（同时设 `look.dark`） |
 | `look.motif` | 整片背景图案：`particles` 粒子、`grid` 透视网格、`lines` 流动线条、`none`（默认） |
-| `look.finish` | 设备外壳：`graphite`（默认）、`silver`、`gold`、`midnight` |
+| `look.finish` | 设备外壳：`silver`（默认）、`graphite`、`gold`、`midnight` |
 | `look.accent` | 主色（标题短横、数字、图标底色、高亮、光晕），默认 `brand.accent` |
 | `look.font` | 标题字体（CSS font-family），默认 Noto Sans CJK SC |
 | `music.file` | 项目包里的音乐文件；自动检测 BPM 和第一个重拍，片子从重拍开始 |

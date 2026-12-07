@@ -113,7 +113,7 @@ try {
 
   async function type(locator, text) {
     await tap(locator, { after: 350 })
-    await page.keyboard.type(text, { delay: 95 })
+    await page.keyboard.type(text, { delay: 55 })
     await sleep(450)
     await page.evaluate(() => document.activeElement?.blur())
     await sleep(300)

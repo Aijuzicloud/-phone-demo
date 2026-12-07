@@ -1,4 +1,4 @@
-// 橘子Cloud 宣传片 (34.5s, 16:9 + 9:16). Worked example of 导演模式 — read it for the craft, do not reuse it as a template.
+// 橘子Cloud 宣传片 (34.5s, 16:9 + 9:16, light). Worked example of 导演模式 — read it for the craft, do not reuse it as a template.
 // Idea: overseas servers lag on the way back to China; 橘子Cloud is a better line.
 // Motif: one orange line. Tangled grey path → straightened → map routes → underline of the brand.
 // Motion: type rising from a mask, lines drawing, one slow push. Hard cuts on the bar (120 BPM, 60 frames).
@@ -11,7 +11,7 @@ import {
 export const title = '橘子Cloud 宣传片';
 export const TOTAL = 1035;
 
-const BG = '#06070a', INK = '#f5f5f7', MUTED = '#8b9099', DIM = '#2c2f36', ORANGE = '#ff9a3d', ALARM = '#e5484d';
+const BG = '#fbfbfd', INK = '#1d1d1f', MUTED = '#6e6e73', DIM = '#c4c7ce', ORANGE = '#f47b20', ALARM = '#e5484d';
 const FONT = '"Noto Sans CJK SC", "PingFang SC", sans-serif';
 const Accent: React.FC<{ children: React.ReactNode }> = ({ children }) => <span style={{ color: ORANGE }}>{children}</span>;
 
@@ -87,8 +87,8 @@ const LineStory: React.FC = () => {
         )}
         {hero && f >= 222 && !arrived && (
           <g transform={`translate(${hx} ${hy})`}>
-            <circle r={26 * u} fill={ORANGE} opacity={0.25} />
-            <circle r={9 * u} fill="#fff" />
+            <circle r={26 * u} fill={ORANGE} opacity={0.22} />
+            <circle r={9 * u} fill={ORANGE} stroke="#fff" strokeWidth={3 * u} />
           </g>
         )}
         {arrived && (
@@ -114,7 +114,7 @@ const Brand: React.FC = () => {
   const k = prog(f, 0, 20);
   return (
     <AbsoluteFill style={{ background: BG, alignItems: 'center', justifyContent: 'center', fontFamily: FONT }}>
-      <Img src={staticFile('logo.png')} style={{ width: 150 * u, height: 150 * u, borderRadius: 36 * u, opacity: k, transform: `scale(${lerp(0.88, 1, k)})`, marginBottom: 36 * u }} />
+      <Img src={staticFile('logo.png')} style={{ boxShadow: '0 12px 40px rgba(16,24,40,.14)', width: 150 * u, height: 150 * u, borderRadius: 36 * u, opacity: k, transform: `scale(${lerp(0.88, 1, k)})`, marginBottom: 36 * u }} />
       <Reveal at={6} size={128 * u} weight={900}>橘子<Accent>Cloud</Accent></Reveal>
       <Rule at={16} width={380 * u} color={ORANGE} thick={4 * u} dur={22} style={{ margin: `${14 * u}px 0 ${30 * u}px` }} />
       <Reveal at={26} size={40 * u} weight={400} color={MUTED}>优质线路，针对中国大陆优化</Reveal>
@@ -150,10 +150,10 @@ const MapStory: React.FC = () => {
   const big = (P ? 92 : 84) * u, small = (P ? 36 : 34) * u;
   return (
     <AbsoluteFill style={{ background: BG, overflow: 'hidden', fontFamily: FONT }}>
-      <Img src={staticFile('dots.png')} style={{ position: 'absolute', left: 0, top: 0, width: DOTS_W, height: DOTS_H, transformOrigin: '0 0', opacity: 0.2 * fadeIn, transform: cam.transform }} />
+      <Img src={staticFile('dots.png')} style={{ position: 'absolute', left: 0, top: 0, width: DOTS_W, height: DOTS_H, transformOrigin: '0 0', opacity: 0.16 * fadeIn, filter: 'invert(1)', transform: cam.transform }} />
       <AbsoluteFill style={{ opacity: 1 - z, background: P ? `linear-gradient(180deg, ${BG} 0%, ${BG}dd 20%, transparent 36%)` : `linear-gradient(90deg, ${BG} 0%, ${BG}cc 22%, transparent 48%)` }} />
       <svg width={W} height={H} style={{ position: 'absolute' }}>
-        <circle cx={tgt[0]} cy={tgt[1]} r={60 * u} fill={ORANGE} opacity={0.08 * fadeIn} />
+        <circle cx={tgt[0]} cy={tgt[1]} r={60 * u} fill={ORANGE} opacity={0.1 * fadeIn} />
         {PREMIUM.map((c) => {
           const a = cam.at(c.lon, c.lat);
           const route = track(arc(a, tgt, 0.18));
@@ -163,7 +163,7 @@ const MapStory: React.FC = () => {
             <g key={c.name} opacity={f < c.at - 4 ? 0 : 1}>
               <path d={route.d(0, d)} fill="none" stroke={ORANGE} strokeWidth={3 * u} strokeLinecap="round" />
               <path d={route.d(0, d)} fill="none" stroke={ORANGE} strokeWidth={12 * u} opacity={0.15} strokeLinecap="round" />
-              {f > c.at + 22 && <circle cx={px} cy={py} r={5 * u} fill="#fff" opacity={Math.sin(lp * Math.PI)} />}
+              {f > c.at + 22 && <circle cx={px} cy={py} r={6 * u} fill={ORANGE} stroke="#fff" strokeWidth={2 * u} opacity={Math.sin(lp * Math.PI)} />}
               <circle cx={a[0]} cy={a[1]} r={8 * u * k} fill={ORANGE} />
               <circle cx={a[0]} cy={a[1]} r={(8 + 20 * prog(f, c.at, 24)) * u} fill="none" stroke={ORANGE} strokeWidth={2 * u} opacity={1 - prog(f, c.at, 24)} />
               <g opacity={k * labels}>
@@ -234,7 +234,7 @@ const End: React.FC = () => {
   const { u } = useStage();
   return (
     <AbsoluteFill style={{ background: BG, alignItems: 'center', justifyContent: 'center', fontFamily: FONT }}>
-      <Img src={staticFile('logo.png')} style={{ width: 120 * u, height: 120 * u, borderRadius: 30 * u, opacity: prog(f, 0, 18), marginBottom: 30 * u }} />
+      <Img src={staticFile('logo.png')} style={{ boxShadow: '0 12px 40px rgba(16,24,40,.14)', width: 120 * u, height: 120 * u, borderRadius: 30 * u, opacity: prog(f, 0, 18), marginBottom: 30 * u }} />
       <Reveal at={4} size={104 * u} weight={900}>橘子<Accent>Cloud</Accent></Reveal>
       <Rule at={12} width={300 * u} color={ORANGE} thick={4 * u} style={{ margin: `${14 * u}px 0 ${34 * u}px` }} />
       <Reveal at={16} size={46 * u} weight={500}>vps.juzi.uk</Reveal>

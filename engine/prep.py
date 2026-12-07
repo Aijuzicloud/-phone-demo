@@ -77,10 +77,8 @@ meta = {"width": cw, "height": ch, "fps": FPS, "durationMs": int(end * 1000), "d
 (PUB / f"{flow}.json").write_text(json.dumps(meta, indent=2))
 print("wrote", out, out.stat().st_size)
 
-zooms = [e["t"] for e in events if (e["type"] == "tap" and e.get("zoom")) or e.get("focus")]
+details = [e["t"] for e in events if (e["type"] == "tap" and e.get("zoom")) or e.get("focus")]
 seconds = end
-print(f"camera: {len(zooms)} push-ins over {seconds:.0f}s")
-if not zooms:
-    print("WARNING camera: no push-ins; add zoom: true to the key tap and a focus to the result mark()")
-elif len(zooms) > max(2, seconds / 6):
-    print(f"WARNING camera: too many push-ins (more than one per 6s makes the video shaky); keep zoom only on the 3-6 most important moments")
+print(f"camera: auto framing, {len(details)} detail push-ins over {seconds:.0f}s")
+if len(details) > max(2, seconds / 8):
+    print("WARNING camera: too many detail push-ins; keep zoom/focus for the 1-4 things the viewer must read")

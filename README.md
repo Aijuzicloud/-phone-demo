@@ -4,7 +4,7 @@ English | [中文](README.zh-CN.md)
 
 Make three kinds of video for any website:
 
-- **Tutorial**: a vertical phone demo with an iPhone-style frame, tap highlights, and camera push-ins.
+- **Tutorial**: a Telegram-style feature demo. A silver iPhone on a light grey backdrop, tap highlights, and an automatic camera that shows the whole phone, eases in on the area being used, and pushes in close on key moments.
 - **Promo film**: landscape 16:9 and portrait 9:16 cuts. The agent works like a director: it reads the site, settles on one idea and one visual motif that carries the whole film, shows you a beat sheet, then writes the picture for this film alone, with music and sound effects placed on picture events.
 - **Feature launch**: the same approach, built around "this used to be a chore, now it is one step".
 
@@ -14,7 +14,7 @@ It is a [Cursor Agent Skill](https://cursor.com/docs/context/skills). Ask the ag
 git clone git@github.com:Aijuzicloud/-phone-demo.git ~/.cursor/skills/phone-demo
 ```
 
-The folder name has to be `phone-demo`. Then ask the agent, for example: "Make a vertical phone demo of https://example.com with phone-demo", or "Make a landscape and portrait product film of https://example.com with phone-demo".
+The folder name has to be `phone-demo`. Then ask the agent, for example: "Make a phone demo of https://example.com with phone-demo", or "Make a landscape and portrait product film of https://example.com with phone-demo".
 
 ## Requirements
 
@@ -30,7 +30,7 @@ The first `promo.sh probe` or `promo.sh make` installs the npm packages and Play
 
 Each site lives in its own project pack under `~/promo-projects/<name>/`, separate from the site's source. The engine is never modified per project. Page tweaks for the recording (safe areas, hiding a chat bubble) go in `project.json` as injected CSS.
 
-A tutorial is a 1080×1920 H.264 video plus a contact sheet. `preview` renders a 540×960 check cut first.
+A tutorial is a square 1080×1080 H.264 video by default (set `aspect` in `project.json` to `9:16` or `16:9` for other shapes) plus a contact sheet. `preview` renders a half-size check cut first. Tutorials and films default to a light theme; ask for dark, or set it in `project.json` or `Film.tsx`.
 
 A promo film tells what the product does for people; it does not walk through pages. The craft follows launch films from Apple, Linear, Stripe, and Vercel: say what it is within five seconds, one claim per shot, type as the narrator, three motion behaviours repeated, cuts on the beat, the real interface shown once or twice as evidence, and a plain end card. Products you cannot see (networks, security, payments, APIs) are drawn as moving diagrams: labelled nodes, a path, and a light travelling along it.
 
