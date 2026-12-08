@@ -1,6 +1,9 @@
 // Small toolkit for hand-written films. Import what helps; write everything else yourself.
 import React from 'react';
-import { Easing, Img, interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
+import { Easing, Img, interpolate, OffthreadVideo, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
+import { Browser, WINDOW } from './Browser';
+import { CLIPS } from './clips';
+import { Phone, PHONE, type PhoneFinish } from './Phone';
 
 /* ---------- time ---------- */
 export const out = Easing.bezier(0.16, 1, 0.3, 1);
@@ -140,3 +143,32 @@ export const BrowserFrame: React.FC<{ width: number; src: string; ratio?: number
     <Img src={src} style={{ width, height: width * ratio, display: 'block', objectFit: 'cover', objectPosition: 'top' }} />
   </div>
 );
+
+/* ---------- recorded clips ---------- */
+/**
+ * A recorded flow in its device (iPhone, Android or browser window, whichever it was recorded as), flat to camera.
+ * name = flow name; record it first with `promo.sh make <project> <flow> preview`. height = device height in px;
+ * from = seconds into the recording. Wrap it in your own transforms for camera moves.
+ */
+export const DeviceClip: React.FC<{ name: string; height: number; from?: number; finish?: PhoneFinish; host?: string; style?: React.CSSProperties }> = ({
+  name, height, from = 0, finish = 'silver', host, style,
+}) => {
+  const { fps } = useVideoConfig();
+  const clip = CLIPS[name];
+  if (!clip) throw new Error(`no recording for clip "${name}"`);
+  const desktop = clip.device === 'browser';
+  const box = desktop ? WINDOW : PHONE;
+  const s = height / box.height;
+  const page = <OffthreadVideo src={staticFile(`clip-${name}.mp4`)} trimBefore={Math.round(from * fps)} muted style={{ width: '100%', height: '100%', display: 'block' }} />;
+  return (
+    <div style={{ width: box.width * s, height, ...style }}>
+      <div style={{ width: box.width, height: box.height, transform: `scale(${s})`, transformOrigin: '0 0' }}>
+        {desktop ? (
+          <Browser host={host} dark={clip.theme === 'dark'}>{page}</Browser>
+        ) : (
+          <Phone finish={finish} model={clip.device === 'android' ? 'android' : 'iphone'} bar={clip.theme === 'dark' ? 'light' : 'dark'}>{page}</Phone>
+        )}
+      </div>
+    </div>
+  );
+};

@@ -30,15 +30,13 @@ sudo apt install -y xvfb ffmpeg rsync python3
 
 每个网站单独放在 `~/promo-projects/<名字>/`，不改网站自己的代码，也不为某个项目改引擎。录制时的页面调整（安全区、隐藏客服气泡）写在 `project.json` 里，作为注入的 CSS。
 
-教程成片默认是 1080×1080 的方形 H.264 视频（也可在 `project.json` 里设 `aspect` 为 `9:16` 或 `16:9`），外加一张缩略图。`preview` 会先出一条半尺寸的检查版。教程和宣传片默认都是明亮主题，要深色时在 `project.json` 或 Film.tsx 里改。
+教程成片默认是 1080×1080 的方形 H.264 视频（也可在 `project.json` 里设 `aspect` 为 `9:16` 或 `16:9`），外加一张缩略图。`preview` 会先出一条半尺寸的检查版。机型可以是 iPhone、安卓，或者浏览器窗口（网页端教程，带平滑移动的鼠标指针，默认 16:9）。每一步可以配一句字幕，默认配一段合成的轻音乐和点击音效，也能换成你自己的音乐。同一流程可以按 `--locale en-US` 出其他语言版本，按 `--theme dark` 录网站的深色模式。录制遇到网络错误会自动重录。教程和宣传片默认都是明亮主题，要深色时在 `project.json` 或 Film.tsx 里改。
 
 宣传片讲的是产品能给用户带来什么，不是逐页介绍界面。做法参考 Apple、Linear、Stripe、Vercel 的发布片：5 秒内说清是什么，一个画面只说一件事，字就是旁白，整片只用三种动作反复出现，切点卡拍，真实界面只作证据出现一两次，片尾故意朴素。看不见的产品（网络、安全、支付、API）会被画成会动的示意图：节点、路径、沿路径移动的光点。
 
-每支宣传片是一个手写的 Remotion 组件 `studio/<片名>/Film.tsx`，不套模板。引擎提供一些可选零件：遮罩升起的文字、描线、平滑路径和弧线、点阵世界地图镜头、正对镜头的浏览器窗口；还有 `facts`（抓网站文字和截图，文案只用这里查得到的事实）、`still`（几十秒出关键帧检查图），以及按提示表合成配乐和音效的 `score.json`。你有自己的音乐也可以直接用。输出 1920×1080 和 1080×1920，30fps；纯 2D 的 35 秒片子在 8 核机器上每个比例约 3–4 分钟。
+每支宣传片是一个手写的 Remotion 组件 `studio/<片名>/Film.tsx`，不套模板。引擎提供一些可选零件：遮罩升起的文字、描线、平滑路径和弧线、点阵世界地图镜头、正对镜头的浏览器窗口、放在手机或浏览器外框里的真实录屏（`DeviceClip`）；还有 `facts`（抓网站文字和截图）、`check`（渲染前把画面上的数字和术语与网站文字逐个比对）、`still`（几十秒出关键帧检查图），以及按提示表合成配乐和音效的 `score.json`。你有自己的音乐也可以直接用。输出 1920×1080 和 1080×1920，30fps；35 秒的片子在 8 核机器上每个比例约 2.5–3 分钟。
 
 [examples/juzi-launch/](examples/juzi-launch/) 是一支完整的例子：橘子Cloud 卖的是网络线路，整片用一条线讲完，从绕路丢包的灰线，到拉直变亮，再到三地回国的地图连线和品牌下划线。
-
-旧的分镜文件模式（`films/<片名>.json`，13 种现成场景和 3D 设备）保留为快速草稿。
 
 ## 目录
 
@@ -46,8 +44,8 @@ sudo apt install -y xvfb ffmpeg rsync python3
 |---|---|
 | `SKILL.md` | agent 遵循的操作说明 |
 | `reference.md` | 项目字段、流程 API、常见错误 |
-| `engine/` | 录制、probe、节拍检测，以及 Remotion 合成（`Promo` 教程、`Film` 快速草稿） |
-| `engine/kit/` | 导演模式：零件 `kit.tsx`、配乐合成、网站抓取、点阵地图、静帧检查、起步骨架 |
+| `engine/` | 录制、probe，以及教程的 Remotion 合成（手机、浏览器外框，镜头、字幕、声音） |
+| `engine/kit/` | 导演模式：零件 `kit.tsx`、配乐合成、网站抓取、文案事实检查、点阵地图、静帧检查、起步骨架 |
 | `examples/juzi-launch/` | 导演模式的完整宣传片（Film.tsx + score.json） |
 | `examples/mock-shop/` | 一份供阅读的 mock 项目包，不是可访问的网站 |
 
@@ -55,10 +53,10 @@ sudo apt install -y xvfb ffmpeg rsync python3
 
 ## 致谢
 
-快速草稿模式借鉴了两个 MIT 许可的项目的思路，没有复制代码：
+借鉴了两个 MIT 许可的项目的思路，没有复制代码：
 
 - [memex-lab/product-launch-video-skill](https://github.com/memex-lab/product-launch-video-skill)：先简报、再给视觉方向、再写分镜的流程，叙事结构，以及避免空洞文案的检查清单。
-- [Sid-V5/mockreel](https://github.com/Sid-V5/mockreel)：3D 设备的镜头预设，以及横屏时标题放在设备旁边的构图。
+- [Sid-V5/mockreel](https://github.com/Sid-V5/mockreel)：早期版本里 3D 设备的镜头预设和横屏构图（该模式现已移除）。
 
 ## 作者
 

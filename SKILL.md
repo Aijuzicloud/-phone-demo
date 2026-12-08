@@ -17,8 +17,8 @@ description: >-
 | | 使用教程（`promo.sh make`） | 宣传片（`promo.sh studio`） | 新功能介绍（`promo.sh studio`） |
 |---|---|---|---|
 | 目的 | 教会用户一步步操作 | 让人记住这个产品、想去用 | 让老用户知道多了什么、马上去试 |
-| 画面 | Telegram 新功能演示风格：浅灰背景上的银色 iPhone 或安卓手机，方形 1:1；镜头自动取景（先全景，再推近到操作所在的上/下半屏，关键处特写），触摸点 | 横屏 + 竖屏；为这支片子单独写的画面，一个主意象贯穿全片，真实界面只作证据 | 同宣传片，以真实界面特写为主 |
-| 声音 | 无 | 按画面事件合成的配乐和音效，或用户的音乐；切点卡拍 | 同左 |
+| 画面 | Telegram 新功能演示风格：浅灰背景上的银色 iPhone、安卓手机（方形 1:1）或浏览器窗口（网页端，16:9）；镜头自动取景（先全景，再推近到操作区域，关键处特写），触摸点/鼠标指针，可选步骤字幕 | 横屏 + 竖屏；为这支片子单独写的画面，一个主意象贯穿全片，真实界面只作证据 | 同宣传片，以真实界面特写为主 |
+| 声音 | 默认合成的轻音乐 + 点击音效，或用户的音乐 | 按画面事件合成的配乐和音效，或用户的音乐；切点卡拍 | 同左 |
 
 **默认明亮主题**：教程是浅灰背景 + 银色手机，宣传片是浅色底 + 深色字。用户明确要深色、或品牌本身是深色调时才用深色。
 
@@ -58,6 +58,7 @@ promo.sh init <名字> https://example.com
   3. `{"mode":"mock"}` + `setup.mjs` —— 需要模拟「支付成功」「部署完成」这类状态变化时用（参考 [examples/mock-shop/setup.mjs](examples/mock-shop/setup.mjs)）。
 - `device`：手机外框，`phone`（iPhone，默认）或 `android`（安卓：挖孔屏、安卓状态栏和手势条，录制时用安卓 Chrome 的 UA）。用户说「安卓」「Android」时设成 `android`。只想让某一个流程用安卓，就在那个流程文件里写 `export const device = 'android'`。
 - `css`：页面顶部要给状态栏留 47px，底部要给 Home 条/手势条留 34px（iPhone 和安卓相同）。先 probe 看截图，被挡住了再加。
+- 网页端教程：流程文件写 `export const device = 'browser'`（1440×900 桌面页面，鼠标点击），成片是浏览器窗口 + 平滑移动的鼠标指针，默认 16:9。桌面页面的样式修正写在 `desktopCss`。probe 时加 `--device browser`。
 
 ### 2. probe 页面
 
@@ -82,7 +83,7 @@ export const title = '购买套餐'
 
 export default async function ({ page, start, tap, type, scroll, mark, sleep }) {
   await start()                                                    // 必须第一句
-  await tap(page.getByRole('link', { name: '产品', exact: true }), { after: 900 })
+  await tap(page.getByRole('link', { name: '产品', exact: true }), { after: 900, say: '打开「产品」' })  // say = 步骤字幕
   await page.getByRole('heading', { name: '选择套餐' }).waitFor()   // 换页后等标题
   await tap(page.getByRole('button', { name: /^基础版/ }), { zoom: true })  // 关键选择才特写
   await type(page.getByPlaceholder('邮箱'), 'demo@example.com')
@@ -97,6 +98,7 @@ export default async function ({ page, start, tap, type, scroll, mark, sleep }) 
 - 只用 probe 给出的定位写法；每次换页后先 `waitFor` 一个标题或文字，再点下一个。
 - `tap()` 会自动滚动到元素、画触摸点，**不要自己写 `page.click`**。镜头会自动跟随点击取景，只按下面的镜头规则决定是否加 `{ zoom: true }` 特写。
 - 每个关键结果（支付成功、部署完成、详情页）加一个 `mark(名字, 焦点)`，镜头会特写；最后一个用 `hold: 'end'`。
+- **步骤字幕**：`tap`、`type` 和 `mark` 的焦点都可以带 `say: '一句话'`，也可以单独调用 `say('...')`。字幕显示在画面下方，停到下一句或读完为止。只给 3–6 个关键步骤写，写成结果或动作（「选择充值金额」），不要每次点击都写。用户不要字幕时在 project.json 设 `"captions": false`。
 
 ### 镜头规则（Telegram 新功能演示风格）
 
@@ -112,7 +114,13 @@ export default async function ({ page, start, tap, type, scroll, mark, sleep }) 
 
 - 整片 1–4 次特写，平均每 8 秒最多一次。`make` 时会打印 `camera: auto framing, N detail push-ins`，太密会出现 `WARNING camera`，**看到警告就回去删减**。
 - `mark` 的 `s` 不用写（默认 1.55，可写到 1.8）；`hold: 'end'` 停到片尾前拉远。
-- 画幅、背景和机身在 project.json 里改：`device`（`phone` 即 iPhone、`android`）、`aspect`（`1:1` 默认、`9:16`、`16:9`）、`bg`（CSS 颜色，或两个颜色的数组做径向渐变）、`phone`（`silver` 默认、`graphite` 深色机身）。
+- 画幅、背景和机身在 project.json 里改：`device`（`phone` 即 iPhone、`android`）、`aspect`（手机默认 `1:1`，网页端默认 `16:9`，可选 `9:16`）、`bg`（CSS 颜色，或两个颜色的数组做径向渐变）、`phone`（`silver` 默认、`graphite` 深色机身）。网页端的镜头倍数是 1.6（工作区域）和 2.0（特写）。
+
+### 声音、深色网页、多语言
+
+- **声音**：默认合成一段轻音乐（无鼓点）并在每次点击放一个轻微的点击声。project.json：`"music": "none"` 关掉音乐，`"music": "bgm.mp3"` 用项目包里的音乐（循环、片尾淡出，`musicVolume` 默认 0.6），`"tapSound": false` 关掉点击声。
+- **深色网页**：`"theme": "dark"`（或命令行 `--theme dark`）让网页按系统深色模式打开；网站本身不支持深色模式时页面不会变，先 probe 看截图确认。外框和背景仍是浅色。状态栏黑字还是白字按录制时页面顶部的实际颜色自动选，不对时用 `"statusBar": "light"`/`"dark"` 指定。
+- **多语言**：`promo.sh make <项目> <流程> final --locale en-US` 用英文环境录同一流程（网站要支持按浏览器语言切换）。流程里不同语言的文字用 `t({ 'zh-CN': '充值', en: 'Top up' })` 选择，定位写法、字幕和 `title` 都可以这样写；片尾品牌用 `brand.locales`（见 reference.md）。每个语言单独出一个文件。
 - mock 模式下改了 `state` 后，页面不会自己刷新，要用 `push(事件)` 通知页面（如扣款后 `push('order.paid')`）。项目包的 `setup.mjs` 可以封装辅助函数（如 [examples/mock-shop](examples/mock-shop/setup.mjs) 的 `completeOrder`），在里面改状态并推送。
 - 全部 API 见 [reference.md](reference.md#流程-api)。
 
@@ -120,7 +128,7 @@ export default async function ({ page, start, tap, type, scroll, mark, sleep }) 
 
 ```bash
 promo.sh make <项目> <流程> preview   # 半尺寸 30fps；30 秒视频约 3–4 分钟（8 核）
-promo.sh make <项目> <流程> final     # 1080×1080（默认 1:1）60fps；50 秒视频约 13 分钟（8 核）
+promo.sh make <项目> <流程> final     # 1080×1080（默认 1:1）60fps；50 秒视频约 10 分钟（8 核）
 SKIP_RECORD=1 promo.sh make <项目> <流程> final   # 只改了镜头/片尾时，跳过录制
 ```
 
@@ -140,7 +148,7 @@ ffmpeg -loglevel error -y -ss 45.9 -i ~/.cache/phone-demo/public/<项目>-<流�
 
 ### 出错时
 
-录制失败会打印 `FAILED at url`、页面上的文字，并保存 `check/error-<流程>.png`。**先看截图**，再对照 [reference.md](reference.md#常见错误) 修改流程。同一个错误改两次仍失败，就重新 probe 那个页面。
+网络错误、页面崩溃这类偶发问题会自动重录（默认最多 2 次，`PROMO_RETRIES` 可改）；定位写法错了不会重试。录制失败会打印 `FAILED at url`、页面上的文字，并保存 `check/error-<流程>.png`。**先看截图**，再对照 [reference.md](reference.md#常见错误) 修改流程。同一个错误改两次仍失败，就重新 probe 那个页面。
 
 ## 宣传片和新功能介绍（导演模式）
 
@@ -215,8 +223,9 @@ ffmpeg -loglevel error -y -ss 45.9 -i ~/.cache/phone-demo/public/<项目>-<流�
 | `catmull`、`arc`、`track` | 平滑曲线、弧线；`track(点).at(t)` 取路径上的点，`.d(t0, t1)` 画出一段路径 |
 | `mapCam`、`mixCam`、`DOTS_W/H` | 点阵世界地图的镜头和推拉；先 `promo.sh studio <项目> <片名> map` 生成 `public/dots.png` |
 | `BrowserFrame` | 正对镜头的平面浏览器窗口，放真实截图 |
+| `DeviceClip` | 真实录屏放在它录制时的设备里（iPhone、安卓或浏览器窗口），正对镜头：`<DeviceClip name="<流程>" height={900} from={3} />`；镜头运动自己在外面包 transform |
 
-需要手机录屏时，照样写 `flows/<片段>.mjs`，用 `promo.sh make` 录好后把 `~/.cache/phone-demo/public/<项目>-<片段>.mp4` 复制进 `public/`，在 Film.tsx 里用 `<OffthreadVideo>` 播放。
+需要真实录屏时，照样写 `flows/<片段>.mjs`，先 `promo.sh make <项目> <片段> preview` 录一次，然后在 Film.tsx 里写 `<DeviceClip name="<片段>" ... />`。渲染时会自动把录屏复制进来，没录过会报错并提示命令。
 
 `score.json` 是配乐和音效的提示表，渲染前自动合成为 `public/score.wav`（Film.tsx 里放 `<Audio src={staticFile('score.wav')} />`）。用户给了音乐就用用户的音乐，不写 score.json。每条提示写 `f`（帧）或 `at`（秒）加 `sound`：
 
@@ -238,14 +247,15 @@ ffmpeg -loglevel error -y -ss 45.9 -i ~/.cache/phone-demo/public/<项目>-<流�
 ### 7–8. 检查和出片
 
 ```bash
+promo.sh studio <项目> <片名> check                            # 文案事实检查（still/preview/final 前也会自动跑）
 promo.sh studio <项目> <片名> still 30,150,240,400,600,900   # 半尺寸静帧，几十秒出图
 promo.sh studio <项目> <片名> preview                          # 半尺寸视频，看节奏
 promo.sh studio <项目> <片名> final                            # 1920×1080 和 1080×1920
 ```
 
-`still` 生成 `check/<片名>-stills-H.png` 和 `-V.png`，**用 Read 打开看**：字有没有出画或互相压住、竖屏构图是否成立、主意象是否清楚、每帧是否只有一个主张。纯 2D 的 35 秒片子在 8 核机器上每个比例约 3–4 分钟；用了 three.js 的 3D 场景会慢很多，**用后台运行并定期查看**。
+`still` 生成 `check/<片名>-stills-H.png` 和 `-V.png`，**用 Read 打开看**：字有没有出画或互相压住、竖屏构图是否成立、主意象是否清楚、每帧是否只有一个主张。35 秒的片子在 8 核机器上每个比例约 2.5–3 分钟，**用后台运行并定期查看**。
 
-**快速草稿**：用户明确只要一个快速草稿时，可以用 `promo.sh film` 和 `films/*.json` 里的现成场景（字段见 [reference.md](reference.md#宣传片分镜-filmsjson快速草稿)）。正式宣传片用导演模式。
+**文案事实检查**：`check` 把 Film.tsx 里出现在画面上的数字、英文术语（价格、GHz、CN2、USDT）和 `facts.txt` 逐个比对。`WARNING factcheck` 列出的每一项都必须处理：改成网站上的说法，或者是从网站内容推算的（如数城市个数），就向用户确认。另一行列出查不到原文的短中文词组，标语和地名要特别看一眼，自己写的描述性文字可以忽略。
 
 ## 示例
 

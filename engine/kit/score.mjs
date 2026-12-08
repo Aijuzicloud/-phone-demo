@@ -91,6 +91,18 @@ const SOUNDS = {
       }
     }
   },
+  /** soft UI click for taps: gain */
+  tap: (t, c) => { const a = 0.22 * (c.gain ?? 1); let p = 0; put(t, gen(0.04, (x) => { const n = rnd(), h = n - p; p = n; return (h * 0.5 + Math.sin(2 * Math.PI * 1900 * x) * 0.6) * Math.exp(-x * 140) * a; }), c.pan ?? 0, 0.15); },
+  /** light music bed without drums until "to": soft pads plus an eighth-note pluck arpeggio; chords (one per bar), gain */
+  bed: (t, c) => {
+    const to = c.to ?? DUR, names = c.chords ?? ['F', 'C', 'Dm', 'Bb'], g = c.gain ?? 1;
+    for (let bar = 0; t + bar * 4 * BEAT < to; bar++) {
+      const t0 = t + bar * 4 * BEAT, ch = chord(names[bar % names.length]);
+      put(t0, pad(Math.min(4 * BEAT, to - t0), ch.tones, 0.05 * g, 0.8, 1.2), 0, 0.6);
+      const arp = [ch.tones[0] + 12, ch.tones[1] + 12, ch.tones[2] + 12, ch.tones[1] + 24];
+      for (let k = 0; k < 8 && t0 + (k * BEAT) / 2 < to - 0.3; k++) put(t0 + (k * BEAT) / 2, pluck(arp[k % 4], (k % 2 ? 0.06 : 0.09) * g), k % 2 ? 0.35 : -0.35, 0.5);
+    }
+  },
   /** final chord that rings out */
   end: (t, c) => { const ch = chord(c.chord ?? 'C'); put(t, kick(0.8)); put(t, pad(1.5, [ch.root, ch.root + 7, ...ch.tones, ch.tones[0] + 12], 0.22, 0.02, 2.5), 0, 0.8); put(t, ping(84, 0.12), 0, 0.8); },
 };

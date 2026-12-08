@@ -192,7 +192,7 @@ const MapStory: React.FC = () => {
         {f < 182 ? (
           <><Reveal at={6} size={big}>三地优质线路</Reveal><Reveal at={14} size={small} weight={400} color={MUTED}>针对中国大陆访问优化</Reveal></>
         ) : (
-          <><Reveal at={194} size={big}>跨境电商首选</Reveal><Reveal at={202} size={small} weight={400} color={MUTED}>东京 · 洛杉矶 · 法兰克福 · 伦敦 等 16 个地区</Reveal></>
+          <><Reveal at={194} size={big}>全球节点</Reveal><Reveal at={202} size={small} weight={400} color={MUTED}>东京 · 洛杉矶 · 法兰克福 · 伦敦 等 16 个地区</Reveal></>
         )}
       </div>
     </AbsoluteFill>

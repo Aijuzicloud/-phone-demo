@@ -71,14 +71,14 @@ subprocess.run(
     ],
     check=True,
 )
-device_file = RAW / f"{flow}.device"
-device = device_file.read_text().strip() if device_file.exists() else "phone"
-meta = {"width": cw, "height": ch, "fps": FPS, "durationMs": int(end * 1000), "device": device, "events": events}
+info_file = RAW / f"{flow}.info.json"
+info = json.loads(info_file.read_text()) if info_file.exists() else {}
+meta = {"width": cw, "height": ch, "fps": FPS, "durationMs": int(end * 1000), "device": info.get("device", "phone"), "theme": info.get("theme", "light"), "bar": info.get("bar", "dark"), "events": events}
 (PUB / f"{flow}.json").write_text(json.dumps(meta, indent=2))
 print("wrote", out, out.stat().st_size)
 
 details = [e["t"] for e in events if (e["type"] == "tap" and e.get("zoom")) or e.get("focus")]
 seconds = end
 print(f"camera: auto framing, {len(details)} detail push-ins over {seconds:.0f}s")
-if len(details) > max(2, seconds / 8):
+if len(details) > 4 or (len(details) > 2 and seconds / len(details) < 6):
     print("WARNING camera: too many detail push-ins; keep zoom/focus for the 1-4 things the viewer must read")

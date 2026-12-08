@@ -1,5 +1,5 @@
 // Records one flow of a project pack as a real 60fps screen capture of a headed Chromium inside Xvfb.
-// The flow's `export const device` picks the viewport: phone (default), laptop or browser.
+// The flow's `export const device` picks the viewport: phone (default), android or browser.
 // Usage: node record.mjs <projectDir> <flow>
 import { spawn } from 'node:child_process'
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
@@ -14,7 +14,7 @@ if (!flow || !existsSync(flowFile)) throw new Error(`usage: node record.mjs <pro
 const flowModule = await import(flowFile)
 const project = await loadProject(projectDir, flowModule.device)
 const { width: CSS_W, height: CSS_H, dpr: DPR, mobile } = project.view
-const KEY = `${project.name}-${flow}`
+const KEY = process.env.PROMO_KEY || `${project.name}-${flow}`
 const RAW = `${HERE}raw`
 const CHECK = `${project.dir}/check`
 mkdirSync(RAW, { recursive: true })
@@ -52,6 +52,7 @@ const context = await chromium.launchPersistentContext(profile, {
 let ffmpeg = null
 const events = []
 let t0 = 0
+let bar = 'dark'
 const stamp = (type, extra = {}) => events.push({ t: Date.now() - t0, type, ...extra })
 
 try {
@@ -73,7 +74,10 @@ try {
     await sleep(220)
   }
 
-  async function tap(locator, { hold = 110, after = 520, zoom = false } = {}) {
+  const say = (text) => text && stamp('say', { text })
+  const t = (texts) => (typeof texts === 'string' ? texts : texts[project.locale] ?? texts[project.locale.split('-')[0]] ?? Object.values(texts)[0])
+
+  async function tap(locator, { hold = 110, after = 520, zoom = false, say: caption } = {}) {
     await locator.waitFor({ state: 'visible' })
     await reveal(locator)
     let box = await locator.boundingBox()
@@ -85,6 +89,7 @@ try {
     }
     const x = box.x + box.width / 2
     const y = box.y + box.height / 2
+    say(caption)
     await page.evaluate(([x, y]) => window.__touchDown(x, y), [x, y])
     stamp('tap', zoom ? { x, y, zoom: zoom === true ? 1.3 : zoom } : { x, y })
     await sleep(hold)
@@ -102,6 +107,13 @@ try {
     await page.waitForTimeout(400)
     const size = await page.evaluate(() => [innerWidth, innerHeight, devicePixelRatio])
     if (size[0] !== CSS_W || size[1] !== CSS_H || size[2] !== DPR) throw new Error(`unexpected viewport ${size}`)
+    bar = await page.evaluate(() => {
+      for (let el = document.elementFromPoint(innerWidth / 2, 8); el; el = el.parentElement) {
+        const [r, g, b, a = 1] = (getComputedStyle(el).backgroundColor.match(/[\d.]+/g) ?? []).map(Number)
+        if (a > 0.5) return 0.299 * r + 0.587 * g + 0.114 * b < 140 ? 'light' : 'dark'
+      }
+      return 'dark'
+    })
     await sleep(1200)
     await page.evaluate(() => window.__sync(true))
     await sleep(300)
@@ -111,19 +123,23 @@ try {
     await sleep(1100)
   }
 
-  async function type(locator, text) {
-    await tap(locator, { after: 350 })
+  async function type(locator, text, { say: caption } = {}) {
+    await tap(locator, { after: 350, say: caption })
     await page.keyboard.type(text, { delay: 55 })
     await sleep(450)
     await page.evaluate(() => document.activeElement?.blur())
     await sleep(300)
   }
 
-  const mark = (name, focus) => stamp(name, focus ? { focus } : {})
+  const mark = (name, focus) => {
+    if (focus?.say) say(focus.say)
+    const { say: _, ...spot } = focus ?? {}
+    stamp(name, focus && 'x' in spot ? { focus: spot } : {})
+  }
   const scroll = (delta, ms = 900, selector = null) =>
     page.evaluate(([sel, d, t]) => window.__smoothScroll(sel, d, t), [selector, delta, ms])
 
-  const core = { page, context, project, start, tap, type, reveal, scroll, mark, sleep }
+  const core = { page, context, project, start, tap, type, reveal, scroll, mark, say, t, sleep }
   const extra = project.setup ? (await project.setup(core)) ?? {} : {}
 
   ffmpeg = spawn('ffmpeg', [
@@ -142,7 +158,9 @@ try {
   console.error('FAILED at url', page?.url())
   console.error('visible text:', (await page?.locator('body').innerText().catch(() => ''))?.slice(0, 600))
   console.error(`screenshot: ${CHECK}/error-${flow}.png`)
-  throw err
+  console.error(err)
+  // 75 = worth recording again (network, navigation timeout, crashed page); anything else is a flow bug.
+  process.exitCode = /net::ERR_|Navigation timeout|page\.goto: Timeout|Target (page, context or browser )?(has been )?closed|crashed|ECONNRESET/i.test(String(err?.message)) ? 75 : 1
 } finally {
   if (ffmpeg) {
     ffmpeg.stdin.write('q')
@@ -153,6 +171,7 @@ try {
   rmSync(profile, { recursive: true, force: true })
 }
 
+if (process.exitCode) process.exit()
 writeFileSync(`${RAW}/${KEY}.json`, JSON.stringify(events, null, 2))
-writeFileSync(`${RAW}/${KEY}.device`, project.device)
+writeFileSync(`${RAW}/${KEY}.info.json`, JSON.stringify({ device: project.device, theme: project.theme, bar }))
 console.log('events', events.map((e) => `${e.type}@${e.t}`).join(' '))

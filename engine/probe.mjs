@@ -1,5 +1,5 @@
 // Opens a page exactly as the recorder sees it and lists what a flow can tap, with ready-to-paste locators.
-// Usage: node probe.mjs <projectDir> <path> [--device phone|laptop|browser] [--click "<visible text>"]...
+// Usage: node probe.mjs <projectDir> <path> [--device phone|android|browser] [--click "<visible text>"]...
 // Writes <projectDir>/check/probe-<slug>.png and .txt; also reports text overflowing the screen.
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { chromium } from 'playwright'

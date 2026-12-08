@@ -26,7 +26,6 @@ const GEOMETRY: Record<PhoneModel, { ring: number; radius: number; buttons: { si
     ],
   },
 };
-const ink = '#0b0f17';
 
 export type PhoneModel = 'iphone' | 'android';
 export type PhoneFinish = 'silver' | 'graphite';
@@ -43,7 +42,7 @@ const FINISH: Record<PhoneFinish, { rim: string; button: string; edge: string }>
   },
 };
 
-const IosStatusBar: React.FC = () => (
+const IosStatusBar: React.FC<{ ink: string }> = ({ ink }) => (
   <div
     style={{
       position: 'absolute',
@@ -82,7 +81,7 @@ const IosStatusBar: React.FC = () => (
   </div>
 );
 
-const AndroidStatusBar: React.FC = () => (
+const AndroidStatusBar: React.FC<{ ink: string }> = ({ ink }) => (
   <div
     style={{
       position: 'absolute',
@@ -115,10 +114,12 @@ const AndroidStatusBar: React.FC = () => (
   </div>
 );
 
-export const Phone: React.FC<{ children: React.ReactNode; finish?: PhoneFinish; model?: PhoneModel }> = ({ children, finish = 'silver', model = 'iphone' }) => {
+/** bar: colour of the status bar text and home indicator; 'light' for dark pages. */
+export const Phone: React.FC<{ children: React.ReactNode; finish?: PhoneFinish; model?: PhoneModel; bar?: 'dark' | 'light' }> = ({ children, finish = 'silver', model = 'iphone', bar = 'dark' }) => {
   const { ring, radius, buttons } = GEOMETRY[model];
   const bezel = EDGE - ring;
   const ios = model === 'iphone';
+  const ink = bar === 'light' ? '#ffffff' : '#0b0f17';
   return (
     <div
       style={{
@@ -128,7 +129,8 @@ export const Phone: React.FC<{ children: React.ReactNode; finish?: PhoneFinish; 
         borderRadius: radius + EDGE,
         background: FINISH[finish].rim,
         padding: ring,
-        boxShadow: `0 60px 120px rgba(16,24,40,0.18), 0 24px 48px rgba(16,24,40,0.12), ${FINISH[finish].edge}`,
+        // Keep blur radii moderate: the shadow is re-rasterised at every zoom level and large blurs slow rendering a lot.
+        boxShadow: `0 30px 60px rgba(16,24,40,0.2), 0 8px 20px rgba(16,24,40,0.1), ${FINISH[finish].edge}`,
       }}
     >
       {buttons.map((b, i) => (
@@ -137,7 +139,7 @@ export const Phone: React.FC<{ children: React.ReactNode; finish?: PhoneFinish; 
       <div style={{ width: '100%', height: '100%', borderRadius: radius + bezel, background: '#050506', padding: bezel }}>
         <div style={{ position: 'relative', width: SCREEN.width, height: SCREEN.height, borderRadius: radius, overflow: 'hidden', background: '#eef5fd' }}>
           {children}
-          {ios ? <IosStatusBar /> : <AndroidStatusBar />}
+          {ios ? <IosStatusBar ink={ink} /> : <AndroidStatusBar ink={ink} />}
           {ios ? (
             <div style={{ position: 'absolute', top: 11 * K, left: '50%', width: 125 * K, height: 37 * K, marginLeft: (-125 * K) / 2, borderRadius: 999, background: '#000' }} />
           ) : (

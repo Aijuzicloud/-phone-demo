@@ -1,11 +1,10 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
-/** Viewport each device is recorded at. Phones are touch (phone = iPhone, android = Android, same viewport so safe-area CSS and camera carry over); laptop and browser are desktop pages. */
+/** Viewport each device is recorded at. Phones are touch (phone = iPhone, android = Android, same viewport so safe-area CSS and camera carry over); browser is a desktop page. */
 export const DEVICES = {
   phone: { width: 390, height: 844, dpr: 2, mobile: true },
   android: { width: 390, height: 844, dpr: 2, mobile: true },
-  laptop: { width: 1440, height: 900, dpr: 1.5, mobile: false },
   browser: { width: 1440, height: 900, dpr: 1.5, mobile: false },
 }
 
@@ -29,14 +28,19 @@ export async function loadProject(dirArg, device) {
   const data = cfg.data ?? { mode: 'live' }
   if (cfg.device && !['phone', 'android'].includes(cfg.device)) throw new Error(`project.json: "device" must be phone or android, got "${cfg.device}"`)
   device = device ?? cfg.device ?? 'phone'
+  const locale = process.env.PROMO_LOCALE || cfg.locale || 'zh-CN'
+  const theme = process.env.PROMO_THEME || cfg.theme || 'light'
+  if (!['light', 'dark'].includes(theme)) throw new Error(`project.json: "theme" must be light or dark, got "${theme}"`)
+  const brand = { name: cfg.name, ...cfg.brand, ...cfg.brand?.locales?.[locale] }
+  delete brand.locales
   const view = viewportOf(device)
   const contextOptions = {
     viewport: { width: view.width, height: view.height },
     deviceScaleFactor: view.dpr,
     isMobile: view.mobile,
     hasTouch: view.mobile,
-    locale: cfg.locale ?? 'zh-CN',
-    colorScheme: 'light',
+    locale,
+    colorScheme: theme,
     ...(view.mobile ? { userAgent: device === 'android' ? ANDROID_UA : IPHONE_UA } : {}),
   }
   if (data.storageState) contextOptions.storageState = resolve(dir, data.storageState)
@@ -50,6 +54,9 @@ export async function loadProject(dirArg, device) {
     setup,
     device,
     view,
+    locale,
+    theme,
+    brand,
     start: cfg.start ?? '/',
     ready: cfg.ready ?? null,
     out: cfg.out ?? `${dir}/videos`,
