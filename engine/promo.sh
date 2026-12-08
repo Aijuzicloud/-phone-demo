@@ -64,7 +64,7 @@ case "$CMD" in
     MODE=${3:-final}
     [ -f "$DIR/flows/$FLOW.mjs" ] || { echo "no such flow: $DIR/flows/$FLOW.mjs" >&2; exit 1; }
     bootstrap
-    node --input-type=module -e "const m = await import(process.argv[1]); if ((m.device ?? 'phone') !== 'phone') { console.error('flow ' + process.argv[1] + ' records a ' + m.device + '; tutorials are phone only, use it in a film'); process.exit(1) }" "$DIR/flows/$FLOW.mjs"
+    node --input-type=module -e "const m = await import(process.argv[1]); if (!['phone', 'android'].includes(m.device ?? 'phone')) { console.error('flow ' + process.argv[1] + ' records a ' + m.device + '; tutorials are phone only, use it in a film'); process.exit(1) }" "$DIR/flows/$FLOW.mjs"
     NAME=$(node -e "console.log(JSON.parse(require('fs').readFileSync(process.argv[1])).name)" "$DIR/project.json")
     KEY="$NAME-$FLOW"
     mkdir -p public out "$DIR/check"
@@ -158,7 +158,7 @@ case "$CMD" in
       const clips = {}
       for (const clip of new Set(spec.scenes.map((s) => s.clip).filter(Boolean))) {
         const m = JSON.parse(readFileSync('public/' + name + '-' + clip + '.json', 'utf8'))
-        clips[clip] = { src: name + '-' + clip + '.mp4', width: m.width, height: m.height, device: m.device ?? 'phone', durationMs: m.durationMs }
+        clips[clip] = { src: name + '-' + clip + '.mp4', width: m.width, height: m.height, device: m.device === 'android' ? 'phone' : m.device ?? 'phone', durationMs: m.durationMs }
       }
       const assets = {}
       for (const path of new Set(spec.scenes.flatMap((s) => [s.media, s.callout?.image, ...(s.logos ?? [])]).filter(Boolean))) {

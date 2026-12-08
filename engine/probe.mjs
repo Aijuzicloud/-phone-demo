@@ -7,14 +7,15 @@ import { loadProject, injectPage } from './lib.mjs'
 
 const args = process.argv.slice(2)
 const clicks = []
-let device = 'phone'
+let device
 for (let i = 2; i < args.length; i += 1) {
   if (args[i] === '--click') clicks.push(args[++i])
   else if (args[i] === '--device') device = args[++i]
 }
 const project = await loadProject(args[0], device)
+device = project.device
 const path = args[1] ?? project.start
-const slug = [device === 'phone' ? '' : device, path, ...clicks].filter(Boolean).join('_').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'home'
+const slug = [['phone', 'android'].includes(device) ? '' : device, path, ...clicks].filter(Boolean).join('_').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'home'
 const CHECK = `${project.dir}/check`
 mkdirSync(CHECK, { recursive: true })
 

@@ -15,6 +15,7 @@
 | `data` | | 见下文，默认 `{"mode":"live"}` |
 | `hide` | | 录制时隐藏的选择器，如悬浮客服按钮 `[".help"]` |
 | `css` | | 手机录制时注入的 CSS（安全区修正等），不改项目代码 |
+| `device` | | 手机录制的机型：`phone`（iPhone，默认）、`android`（安卓外框 + 安卓 Chrome UA）；视口都是 390×844。流程文件的 `export const device` 优先 |
 | `desktopCss` | | 桌面录制（`device` 为 `laptop`/`browser`）时注入的 CSS |
 | `locale` | | 默认 `zh-CN` |
 | `out` | | 成片输出目录，默认 `<项目包>/videos` |
@@ -101,7 +102,7 @@ WebSocket 用 `context.routeWebSocket(/\/ws$/, (ws) => ...)` 模拟推送。完�
 | `push(event, payload?)` | 由 `setup.mjs` 返回。向页面推送 WebSocket 事件，让页面刷新 mock 状态 |
 | `page` / `context` / `project` | Playwright 原生对象 / 项目配置 |
 
-流程文件可以导出 `device`：`'phone'`（默认，390×844）、`'laptop'` 或 `'browser'`（都是 1440×900 桌面视口，鼠标点击）。桌面流程只能用在宣传片里，`make` 会拒绝。
+流程文件可以导出 `device`：`'phone'`（iPhone，默认取 project.json 的 `device`）、`'android'`（安卓，同为 390×844）、`'laptop'` 或 `'browser'`（都是 1440×900 桌面视口，鼠标点击）。桌面流程只能用在宣传片里，`make` 会拒绝。probe 时用 `--device android` 看安卓 UA 下的页面。快速草稿的 3D 场景里，安卓片段仍显示为通用 3D 手机。
 
 `focus` 字段：`x, y` 为屏幕坐标（宽 390、高 844，中心 `195, 422`）；`s` 为特写倍数（默认 1.55，范围 1.55–1.8）；`hold` 为停留毫秒数，或 `'end'` 表示停到片尾；`delay` 为推近延迟，默认 200ms。
 

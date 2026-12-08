@@ -1,14 +1,16 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
-/** Viewport each device is recorded at. Phones are touch; laptop and browser are desktop pages. */
+/** Viewport each device is recorded at. Phones are touch (phone = iPhone, android = Android, same viewport so safe-area CSS and camera carry over); laptop and browser are desktop pages. */
 export const DEVICES = {
   phone: { width: 390, height: 844, dpr: 2, mobile: true },
+  android: { width: 390, height: 844, dpr: 2, mobile: true },
   laptop: { width: 1440, height: 900, dpr: 1.5, mobile: false },
   browser: { width: 1440, height: 900, dpr: 1.5, mobile: false },
 }
 
 const IPHONE_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1'
+const ANDROID_UA = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36'
 
 export function viewportOf(device = 'phone') {
   const view = DEVICES[device]
@@ -16,8 +18,8 @@ export function viewportOf(device = 'phone') {
   return view
 }
 
-/** Reads <dir>/project.json (+ optional setup.mjs) and normalises it for one device. */
-export async function loadProject(dirArg, device = 'phone') {
+/** Reads <dir>/project.json (+ optional setup.mjs) and normalises it for one device (default: project.json `device`, else phone). */
+export async function loadProject(dirArg, device) {
   if (!dirArg) throw new Error('missing project dir')
   const dir = resolve(dirArg)
   const file = `${dir}/project.json`
@@ -25,6 +27,8 @@ export async function loadProject(dirArg, device = 'phone') {
   const cfg = JSON.parse(readFileSync(file, 'utf8'))
   for (const key of ['name', 'origin']) if (!cfg[key]) throw new Error(`project.json: "${key}" is required`)
   const data = cfg.data ?? { mode: 'live' }
+  if (cfg.device && !['phone', 'android'].includes(cfg.device)) throw new Error(`project.json: "device" must be phone or android, got "${cfg.device}"`)
+  device = device ?? cfg.device ?? 'phone'
   const view = viewportOf(device)
   const contextOptions = {
     viewport: { width: view.width, height: view.height },
@@ -33,7 +37,7 @@ export async function loadProject(dirArg, device = 'phone') {
     hasTouch: view.mobile,
     locale: cfg.locale ?? 'zh-CN',
     colorScheme: 'light',
-    ...(view.mobile ? { userAgent: IPHONE_UA } : {}),
+    ...(view.mobile ? { userAgent: device === 'android' ? ANDROID_UA : IPHONE_UA } : {}),
   }
   if (data.storageState) contextOptions.storageState = resolve(dir, data.storageState)
   const setupFile = `${dir}/setup.mjs`

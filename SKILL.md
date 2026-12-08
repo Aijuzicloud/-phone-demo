@@ -2,7 +2,7 @@
 name: phone-demo
 description: >-
   Turn any website or web app into a Telegram-style feature demo / tutorial video (light
-  background, silver iPhone, touch points, smooth auto camera, brand outro), or direct a product promo film / new-feature launch video in
+  background, silver iPhone or Android phone, touch points, smooth auto camera, brand outro), or direct a product promo film / new-feature launch video in
   landscape and portrait: research the real site, find one idea and one visual motif,
   write a beat sheet, then hand-write the film in Remotion with a small kit (type reveals,
   animated paths, dotted world map, browser frame) and a score synthesized to picture events.
@@ -17,7 +17,7 @@ description: >-
 | | 使用教程（`promo.sh make`） | 宣传片（`promo.sh studio`） | 新功能介绍（`promo.sh studio`） |
 |---|---|---|---|
 | 目的 | 教会用户一步步操作 | 让人记住这个产品、想去用 | 让老用户知道多了什么、马上去试 |
-| 画面 | Telegram 新功能演示风格：浅灰背景上的银色 iPhone，方形 1:1；镜头自动取景（先全景，再推近到操作所在的上/下半屏，关键处特写），触摸点 | 横屏 + 竖屏；为这支片子单独写的画面，一个主意象贯穿全片，真实界面只作证据 | 同宣传片，以真实界面特写为主 |
+| 画面 | Telegram 新功能演示风格：浅灰背景上的银色 iPhone 或安卓手机，方形 1:1；镜头自动取景（先全景，再推近到操作所在的上/下半屏，关键处特写），触摸点 | 横屏 + 竖屏；为这支片子单独写的画面，一个主意象贯穿全片，真实界面只作证据 | 同宣传片，以真实界面特写为主 |
 | 声音 | 无 | 按画面事件合成的配乐和音效，或用户的音乐；切点卡拍 | 同左 |
 
 **默认明亮主题**：教程是浅灰背景 + 银色手机，宣传片是浅色底 + 深色字。用户明确要深色、或品牌本身是深色调时才用深色。
@@ -56,7 +56,8 @@ promo.sh init <名字> https://example.com
   1. `{"mode":"live","storageState":"auth.json"}` —— 有测试账号时最简单。登录态生成方法见 reference.md。
   2. `{"mode":"har","har":"api.har"}` —— 回放录好的接口，数据固定不变。
   3. `{"mode":"mock"}` + `setup.mjs` —— 需要模拟「支付成功」「部署完成」这类状态变化时用（参考 [examples/mock-shop/setup.mjs](examples/mock-shop/setup.mjs)）。
-- `css`：页面顶部要给 iPhone 状态栏留 47px，底部要给 Home 条留 34px。先 probe 看截图，被挡住了再加。
+- `device`：手机外框，`phone`（iPhone，默认）或 `android`（安卓：挖孔屏、安卓状态栏和手势条，录制时用安卓 Chrome 的 UA）。用户说「安卓」「Android」时设成 `android`。只想让某一个流程用安卓，就在那个流程文件里写 `export const device = 'android'`。
+- `css`：页面顶部要给状态栏留 47px，底部要给 Home 条/手势条留 34px（iPhone 和安卓相同）。先 probe 看截图，被挡住了再加。
 
 ### 2. probe 页面
 
@@ -111,7 +112,7 @@ export default async function ({ page, start, tap, type, scroll, mark, sleep }) 
 
 - 整片 1–4 次特写，平均每 8 秒最多一次。`make` 时会打印 `camera: auto framing, N detail push-ins`，太密会出现 `WARNING camera`，**看到警告就回去删减**。
 - `mark` 的 `s` 不用写（默认 1.55，可写到 1.8）；`hold: 'end'` 停到片尾前拉远。
-- 画幅、背景和机身在 project.json 里改：`aspect`（`1:1` 默认、`9:16`、`16:9`）、`bg`（CSS 颜色，或两个颜色的数组做径向渐变）、`phone`（`silver` 默认、`graphite` 深色机身）。
+- 画幅、背景和机身在 project.json 里改：`device`（`phone` 即 iPhone、`android`）、`aspect`（`1:1` 默认、`9:16`、`16:9`）、`bg`（CSS 颜色，或两个颜色的数组做径向渐变）、`phone`（`silver` 默认、`graphite` 深色机身）。
 - mock 模式下改了 `state` 后，页面不会自己刷新，要用 `push(事件)` 通知页面（如扣款后 `push('order.paid')`）。项目包的 `setup.mjs` 可以封装辅助函数（如 [examples/mock-shop](examples/mock-shop/setup.mjs) 的 `completeOrder`），在里面改状态并推送。
 - 全部 API 见 [reference.md](reference.md#流程-api)。
 

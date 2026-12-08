@@ -12,7 +12,7 @@ import { type Enter, ENTERS, type Exit, EXITS, type Move, MOVES, RHYTHM_NAMES, r
 
 type FocusSpec = { x: number; y: number; s?: number; hold: number | 'end'; delay?: number };
 type RecEvent = { t: number; type: string; x?: number; y?: number; zoom?: number; focus?: FocusSpec };
-type Meta = { durationMs: number; events: RecEvent[] };
+type Meta = { durationMs: number; events: RecEvent[]; device?: string };
 type Item = { t: number; x: number; y: number; detail?: number; hold: number };
 
 const CENTER = { x: SCREEN_CSS.width / 2, y: SCREEN_CSS.height / 2 };
@@ -298,7 +298,7 @@ export const Root: React.FC = () => (
           width,
           height,
           durationInFrames: Math.round((meta.durationMs / 1000 + OUTRO) * fps),
-          props: { ...props, video: `${props.flow}.mp4`, durationMs: meta.durationMs, camera: cameraFor(meta, width, height) },
+          props: { ...props, video: `${props.flow}.mp4`, durationMs: meta.durationMs, camera: cameraFor(meta, width, height), look: { ...props.look, model: meta.device === 'android' ? 'android' : 'iphone' } },
         };
       }}
     />

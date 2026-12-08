@@ -4,7 +4,7 @@ English | [中文](README.zh-CN.md)
 
 Make three kinds of video for any website:
 
-- **Tutorial**: a Telegram-style feature demo. A silver iPhone on a light grey backdrop, tap highlights, and an automatic camera that shows the whole phone, eases in on the area being used, and pushes in close on key moments.
+- **Tutorial**: a Telegram-style feature demo. A silver iPhone or Android phone (`"device": "android"` in `project.json`) on a light grey backdrop, tap highlights, and an automatic camera that shows the whole phone, eases in on the area being used, and pushes in close on key moments.
 - **Promo film**: landscape 16:9 and portrait 9:16 cuts. The agent works like a director: it reads the site, settles on one idea and one visual motif that carries the whole film, shows you a beat sheet, then writes the picture for this film alone, with music and sound effects placed on picture events.
 - **Feature launch**: the same approach, built around "this used to be a chore, now it is one step".
 

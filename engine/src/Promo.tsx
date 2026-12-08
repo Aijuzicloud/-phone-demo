@@ -1,6 +1,6 @@
 import React from 'react';
 import { AbsoluteFill, Easing, Img, interpolate, OffthreadVideo, spring, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
-import { K, PHONE, Phone, type PhoneFinish, SCREEN_CSS } from './Phone';
+import { K, PHONE, Phone, type PhoneFinish, type PhoneModel, SCREEN_CSS } from './Phone';
 
 export const FPS = 60;
 export const OUTRO = 2.1;
@@ -14,8 +14,8 @@ export type CameraKey = { t: number; s: number; x: number; y: number };
 /** name: outro wordmark; highlight: substring of name drawn in accent; logo: file in public/ (square, shown round). */
 export type Brand = { name: string; highlight?: string; accent?: string; logo?: string };
 
-/** bg: one colour, or [centre, edge] for a soft radial gradient. */
-export type TutorialLook = { bg?: string | [string, string]; phone?: PhoneFinish };
+/** bg: one colour, or [centre, edge] for a soft radial gradient; model follows the recorded device. */
+export type TutorialLook = { bg?: string | [string, string]; phone?: PhoneFinish; model?: PhoneModel };
 
 export type PromoProps = { video: string; durationMs: number; camera: CameraKey[]; brand: Brand; look?: TutorialLook };
 
@@ -88,7 +88,7 @@ export const Promo: React.FC<PromoProps> = ({ video, durationMs, camera, brand, 
         }}
       >
         <div style={{ opacity: phoneOpacity, transform: `scale(${phoneScale})`, transformOrigin: '50% 50%' }}>
-          <Phone finish={look.phone}>
+          <Phone finish={look.phone} model={look.model}>
             <OffthreadVideo src={staticFile(video)} muted style={{ width: '100%', height: '100%', display: 'block' }} />
           </Phone>
         </div>

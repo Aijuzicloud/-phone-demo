@@ -12,7 +12,7 @@ const [projectDir, flow] = process.argv.slice(2)
 const flowFile = `${resolve(projectDir ?? '.')}/flows/${flow}.mjs`
 if (!flow || !existsSync(flowFile)) throw new Error(`usage: node record.mjs <projectDir> <flow>  (missing ${flowFile})`)
 const flowModule = await import(flowFile)
-const project = await loadProject(projectDir, flowModule.device ?? 'phone')
+const project = await loadProject(projectDir, flowModule.device)
 const { width: CSS_W, height: CSS_H, dpr: DPR, mobile } = project.view
 const KEY = `${project.name}-${flow}`
 const RAW = `${HERE}raw`
